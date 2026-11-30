@@ -14,7 +14,13 @@ public partial class ActivitiesInQaPots
 
     private ContractDto? SelectedContract { get; set; }
 
-    private IEnumerable<ContractDto> VisibleContracts => CurrentUser.TenantId is { Length: > 0 } tenantId
-        ? ContractService.GetVisibleContracts(tenantId)
-        : [];
+    private IReadOnlyList<ContractDto> VisibleContracts { get; set; } = [];
+
+    protected override void OnInitialized()
+    {
+        VisibleContracts = CurrentUser.TenantId is { Length: > 0 } tenantId
+            ? ContractService.GetVisibleContracts(tenantId).ToList()
+            : [];
+        SelectedContract = VisibleContracts.Count == 1 ? VisibleContracts[0] : null;
+    }
 }

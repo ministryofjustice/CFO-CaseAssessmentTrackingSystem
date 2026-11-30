@@ -36,7 +36,7 @@ public static class GetActivitiesInQaPots
                     return Result<ActivitiesInQaPotsDto>.Failure("The selected contract is not available.");
                 }
 
-                activities = activities.Where(a => a.TenantId.StartsWith(contract.TenantId));
+                activities = activities.Where(a => a.TookPlaceAtContract.Id == contract.Id);
             }
 
             if (request.IncludeTeams)
