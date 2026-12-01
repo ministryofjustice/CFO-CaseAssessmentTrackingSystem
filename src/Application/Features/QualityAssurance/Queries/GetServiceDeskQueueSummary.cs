@@ -1,7 +1,6 @@
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.QualityAssurance.DTOs;
 using Cfo.Cats.Application.SecurityConstants;
-using Microsoft.EntityFrameworkCore;
 
 namespace Cfo.Cats.Application.Features.QualityAssurance.Queries;
 
@@ -26,6 +25,9 @@ public static class GetServiceDeskQueueSummary
             {
                 summary = summary with
                 {
+                    EnrolmentPqaCount = await unitOfWork.DbContext.EnrolmentPqaQueue
+                        .AsNoTracking()
+                        .CountAsync(x => x.TenantId.StartsWith(tenantId) && x.IsCompleted == false, cancellationToken),
                     EnrolmentQa1Count = await unitOfWork.DbContext.EnrolmentQa1Queue
                         .AsNoTracking()
                         .CountAsync(x => x.TenantId.StartsWith(tenantId) && x.IsCompleted == false && x.OwnerId == null, cancellationToken),
@@ -51,6 +53,9 @@ public static class GetServiceDeskQueueSummary
             {
                 summary = summary with
                 {
+                    ActivityPqaCount = await unitOfWork.DbContext.ActivityPqaQueue
+                        .AsNoTracking()
+                        .CountAsync(x => x.TenantId.StartsWith(tenantId) && x.IsCompleted == false, cancellationToken),
                     ActivityQa1Count = await unitOfWork.DbContext.ActivityQa1Queue
                         .AsNoTracking()
                         .CountAsync(x => x.TenantId.StartsWith(tenantId) && x.IsCompleted == false && x.OwnerId == null, cancellationToken),

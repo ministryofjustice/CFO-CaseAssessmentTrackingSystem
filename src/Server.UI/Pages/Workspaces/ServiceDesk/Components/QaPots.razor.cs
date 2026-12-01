@@ -1,6 +1,6 @@
 ﻿using ApexCharts;
 using Cfo.Cats.Application.Common.Security;
-using Microsoft.EntityFrameworkCore;
+using Cfo.Cats.Application.Features.QualityAssurance.Queries;
 using Align = ApexCharts.Align;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Components;
@@ -108,22 +108,25 @@ public partial class QaPots
     protected override async Task OnInitializedAsync()
     {
         _loading = true;
-
-        var unitOfWork = GetNewUnitOfWork();
-
-        var context = unitOfWork.DbContext;
         
-        // pqa, first pass, second pass, escalation
-        _enrolmentPqa = await context.EnrolmentPqaQueue.CountAsync(e => e.IsCompleted == false);
-        _enrolmentQa1 = await context.EnrolmentQa1Queue.CountAsync(e => e.IsCompleted == false);
-        _enrolmentQa2 = await context.EnrolmentQa2Queue.CountAsync(e => e.IsCompleted == false);
-        _enrolmentEscalation = await context.EnrolmentEscalationQueue.CountAsync(e => e.IsCompleted == false);
+        var result = await GetNewMediator().Send(
+            new GetServiceDeskQueueSummary.Query
+            {
+                CurrentUser = UserProfile
+            },
+            ComponentCancellationToken);
 
-        // pqa, first pass, second pass, escalation
-        _activityPqa = await context.ActivityPqaQueue.CountAsync(e => e.IsCompleted == false);
-        _activityQa1 = await context.ActivityQa1Queue.CountAsync(e => e.IsCompleted == false);
-        _activityQa2 = await context.ActivityQa2Queue.CountAsync(e => e.IsCompleted == false);
-        _activityEscalation = await context.ActivityEscalationQueue.CountAsync(e => e.IsCompleted == false);
+        if (result is { Succeeded: true, Data: not null })
+        {
+            _enrolmentPqa = result.Data.EnrolmentPqaCount;
+            _enrolmentQa1 = result.Data.EnrolmentQa1Count + result.Data.EnrolmentQa1InProgress;
+            _enrolmentQa2 = result.Data.EnrolmentQa2Count + result.Data.EnrolmentQa2InProgress;
+            _enrolmentEscalation = result.Data.EnrolmentEscalationCount + result.Data.EnrolmentEscalationInProgress;
+            _activityPqa = result.Data.ActivityPqaCount;
+            _activityQa1 = result.Data.ActivityQa1Count + result.Data.ActivityQa1InProgress;
+            _activityQa2 = result.Data.ActivityQa2Count + result.Data.ActivityQa2InProgress;
+            _activityEscalation = result.Data.ActivityEscalationCount + result.Data.ActivityEscalationInProgress;
+        }
 
         PrepareChartData();
 

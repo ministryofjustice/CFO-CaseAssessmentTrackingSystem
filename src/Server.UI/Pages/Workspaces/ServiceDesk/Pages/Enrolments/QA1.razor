@@ -1,10 +1,12 @@
 @page "/pages/workspace/servicedesk/enrolments/qa1"
-@inherits CatsComponentBase
-@attribute [Authorize(Policy = SecurityPolicies.Qa1)]
 
 @using Cfo.Cats.Application.Common.Validators
 @using Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Components
 @using Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Pages.Enrolments.Components
+
+@inherits CatsComponentBase
+
+@attribute [Authorize(Policy = SecurityPolicies.Qa1)]
 
 @inject IRightToWorkSettings RightToWorkSettings;
 
@@ -20,8 +22,6 @@
     }
        
 </style>
-
-<QaExternalMessageWarning @ref="_warningMessage" />
 
 <MudContainer Style="width: 100%; min-width: 480px;" MaxWidth="MaxWidth.ExtraLarge">
     <MudText Typo="Typo.h5" Class="mb-5">
@@ -108,7 +108,7 @@
                             </MudForm>
 
                             <MudContainer Class="d-flex px-0 pt-8">
-                                <MudLoadingButton Color="Color.Primary" OnClick="SubmitToQa" Variant="Variant.Filled" Loading="_saving">Submit</MudLoadingButton>
+                                <MudLoadingButton Color="Color.Primary" OnClick="@SubmitToQa" Variant="Variant.Filled" Loading="_saving">Submit</MudLoadingButton>
                             </MudContainer>
                         }
                         else
