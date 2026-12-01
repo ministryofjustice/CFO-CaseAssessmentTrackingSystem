@@ -1,4 +1,5 @@
 using Cfo.Cats.Application.Features.Locations.DTOs;
+using Cfo.Cats.Application.Features.Locations.Queries.GetAll;
 using Cfo.Cats.Application.Features.PathwayPlans.Commands;
 
 namespace Cfo.Cats.Server.UI.Pages.Participants.Components;
@@ -11,13 +12,16 @@ public partial class EditPathwayPlanReviewDialog
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
     [Parameter, EditorRequired] public required EditPathwayPlanReview.Command Model { get; set; }
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        _selectedLocation = Locations
-            .GetVisibleLocations(CurrentUser.TenantId!)
-            .FirstOrDefault(x => x.Id == Model.LocationId);
-        
-        base.OnInitialized();
+        var result = await GetNewMediator().Send(new GetAllLocationsQuery
+        {
+            TenantId = CurrentUser.TenantId
+        });
+
+        _selectedLocation = result is { Succeeded: true, Data: not null }
+            ? result.Data.FirstOrDefault(x => x.Id == Model.LocationId)
+            : null;
     }
 
     private void Cancel() => MudDialog.Cancel();

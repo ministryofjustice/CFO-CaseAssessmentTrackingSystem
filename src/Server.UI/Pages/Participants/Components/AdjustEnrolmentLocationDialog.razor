@@ -1,6 +1,6 @@
-﻿@using Cfo.Cats.Application.Common.Interfaces.Locations
-@using Cfo.Cats.Application.Common.Validators
+﻿@using Cfo.Cats.Application.Common.Validators
 @using Cfo.Cats.Application.Features.Locations.DTOs
+@using Cfo.Cats.Application.Features.Locations.Queries.GetAll
 @using Cfo.Cats.Application.Features.Participants.Commands
 @inherits CatsComponentBase
 
@@ -17,7 +17,7 @@
                            FullWidth="true" Style="width: 350px;" 
                            Class="mt-9"
                            Required="true">
-                    @foreach (var item in Locations!)
+                    @foreach (var item in Locations)
                     {
                         <MudSelectItem T="int?" Value="@item.Id">
                             @item.Name
@@ -34,8 +34,8 @@
        
     </DialogContent>
     <DialogActions>
-        <MudButton Color="Color.Secondary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Cancel" OnClick="Cancel">@ConstantString.Cancel</MudButton>
-        <MudLoadingButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Loading="@_saving" OnClick="Submit">
+        <MudButton Color="Color.Secondary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Cancel" OnClick="@Cancel">@ConstantString.Cancel</MudButton>
+        <MudLoadingButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Loading="@_saving" OnClick="@Submit">
             @if (_saving)
             {
                 @ConstantString.Saving
@@ -51,8 +51,6 @@
 @code {
     private MudForm? _form;
     private bool _saving;
-
-    [Inject] public ILocationService LocationService { get; set; } = null!;
 
     [CascadingParameter] 
     private IMudDialogInstance MudDialog { get; set; } = null!;
@@ -71,12 +69,19 @@
         MudDialog.Cancel();
     }
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        Locations = LocationService.GetVisibleLocations(UserProfile!.TenantId!)
-            .OrderByDescending(l => l.LocationType.IsCustody)
-            .ThenBy(l => l.Name)
-            .ToArray();
+        var result = await GetNewMediator().Send(new GetAllLocationsQuery
+        {
+            TenantId = UserProfile.TenantId
+        });
+
+        Locations = result is { Succeeded: true, Data: not null }
+            ? result.Data
+                .OrderByDescending(l => l.LocationType.IsCustody)
+                .ThenBy(l => l.Name, StringComparer.CurrentCulture)
+                .ToArray()
+            : [];
 
         Command.CurrentUser = UserProfile;
         Command.ParticipantId = ParticipantId;   
@@ -95,7 +100,7 @@
                 return;
             }
 
-            var result = await GetNewMediator().Send(Command!);
+            var result = await GetNewMediator().Send(Command);
 
             if (result.Succeeded)
             {

@@ -3,7 +3,6 @@
 @using Cfo.Cats.Application.Features.Identity.DTOs
 @using Cfo.Cats.Server.UI.Pages.Identity.Roles.Components
 @using Cfo.Cats.Application.Common.Interfaces.Identity
-@using Cfo.Cats.Application.Common.Interfaces.MultiTenant
 @using ZiggyCreatures.Caching.Fusion
 @using Cfo.Cats.Infrastructure.Services
 @using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components
@@ -15,7 +14,6 @@
 
 @inject IUsersStateContainer UsersStateContainer
 @inject IUserService UserService
-@inject ITenantService TenantsService
 @inject IFusionCache FusionCache;
 @inject IFusionCache Cache;
 @inject INetworkIpProvider NetworkIpProvider
@@ -152,12 +150,9 @@
                     @context.SuperiorName
                 </MudTd>
                 <MudTd DataLabel="@L[_currentDto.GetMemberDescription(x => x.AssignedRoles)]">
-                    @if (context.AssignedRoles is not null)
+                    @foreach (var str in context.AssignedRoles)
                     {
-                        foreach (var str in context.AssignedRoles)
-                        {
-                            <MudChip T="string" Size="Size.Small" Variant="Variant.Text">@str</MudChip>
-                        }
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text">@str</MudChip>
                     }
                 </MudTd>
                 <MudTd DataLabel="@L[_currentDto.GetMemberDescription(x => x.LastLogin)]">
