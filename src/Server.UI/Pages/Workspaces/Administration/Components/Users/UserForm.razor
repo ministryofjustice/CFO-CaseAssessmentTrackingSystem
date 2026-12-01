@@ -1,11 +1,10 @@
 ﻿@using Cfo.Cats.Domain.Identity
-@using Cfo.Cats.Application.Common.Interfaces.MultiTenant
 @using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Pages.Users
 
 @inherits MudComponentBase
 
 @inject IValidationService Validator
-@inject ITenantService TenantsService
+@inject IMediator Mediator
 @inject RoleManager<ApplicationRole> RoleManager
 @inject UserManager<ApplicationUser> UserManager
 @inject IStringLocalizer<Users> L

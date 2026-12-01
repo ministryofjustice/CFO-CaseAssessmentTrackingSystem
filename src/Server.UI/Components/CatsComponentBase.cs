@@ -2,18 +2,17 @@
 
 public abstract class CatsComponentBase : OwningComponentBase
 {
-
     protected CancellationToken ComponentCancellationToken => _cts.Token;
     private readonly CancellationTokenSource _cts = new();
     
     [Inject]
-    private IServiceProvider ServiceProvider { get; set; } = default!;
+    private IServiceProvider ServiceProvider { get; set; } = null!;
 
     private readonly List<IServiceScope> _scopes = new();
-    private bool _disposed = false;
+    private bool _disposed;
 
     [Parameter]
-    public EventCallback OnUpdate { get; set; } = new EventCallback();
+    public EventCallback OnUpdate { get; set; }
     
     protected IMediator GetNewMediator()
     {
@@ -21,14 +20,6 @@ public abstract class CatsComponentBase : OwningComponentBase
         var scope = ServiceProvider.CreateScope();
         _scopes.Add(scope);
         return scope.ServiceProvider.GetRequiredService<IMediator>();
-    }
-
-    protected IUnitOfWork GetNewUnitOfWork()
-    {
-        // Create a new scope and return a new instance of IMediator
-        var scope = ServiceProvider.CreateScope();
-        _scopes.Add(scope);
-        return scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
     }
 
     protected override void Dispose(bool disposing)
@@ -40,7 +31,7 @@ public abstract class CatsComponentBase : OwningComponentBase
                 _cts.Cancel();
                 _cts.Dispose();
                 
-                // Dispose all scopes created for Mediatr instances
+                // Dispose all scopes created for MediatR instances
                 foreach (var scope in _scopes)
                 {
                     scope.Dispose();
@@ -57,5 +48,4 @@ public abstract class CatsComponentBase : OwningComponentBase
         Dispose(disposing: true);
         GC.SuppressFinalize(this);
     }
-    
 }

@@ -1,6 +1,6 @@
 using Cfo.Cats.Application.Common.Security;
-using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Application.Features.Tenants.DTOs;
+using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 
 namespace Cfo.Cats.Server.UI.Components.Users;
 
@@ -8,13 +8,15 @@ public partial class TenantSelectComponent
 {
     [Parameter]
     public string TenantId { get; set; } = null!;
+    [Parameter, EditorRequired]
+    public UserProfile CurrentUser { get; set; } = null!;
     [Parameter] public TenantDto? Value { get; set; }
     [Parameter] public EventCallback<TenantDto?> ValueChanged { get; set; }
     [Parameter] public string Label { get; set; } = "Select Tenant";
     [Parameter] public string? Placeholder { get; set; } = "Choose a tenant...";
     [Parameter] public bool Required { get; set; }
     [Parameter] public bool Disabled { get; set; }
-    [Parameter] public Variant Variant { get; set; } = MudBlazor.Variant.Filled;
+    [Parameter] public Variant Variant { get; set; } = Variant.Filled;
     [Parameter] public bool ShowAllOption { get; set; }
     [Parameter] public string AllOptionLabel { get; set; } = "All Tenants";
 
@@ -22,12 +24,16 @@ public partial class TenantSelectComponent
 
     private TenantDto? _allTenantsOption;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        var filtered = TenantService.DataSource
-            .Where(d => d.Id!.StartsWith(TenantId))
-            .OrderBy(u => u.Id)
-            .ToArray();
+        var result = await Mediator.Send(new GetAllTenantsQuery
+        {
+            UserProfile = CurrentUser
+        });
+
+        var filtered = result is { Succeeded: true, Data: not null }
+            ? result.Data.Where(d => d.Id.StartsWith(TenantId)).OrderBy(u => u.Id, StringComparer.Ordinal).ToArray()
+            : [];
 
         if (ShowAllOption)
         {
@@ -53,25 +59,21 @@ public partial class TenantSelectComponent
             return true;
         }
 
-        if (tenant?.Name!.Contains(searchText, StringComparison.CurrentCultureIgnoreCase) == true)
+        if (tenant.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase))
         {
             return true;
         }
 
-        if(tenant is {  Name: not null})
+        if (tenant.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase))
         {
-            if (tenant.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase))
-            {
-                return true;
-            }
-
-            if (tenant.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase))
-            {
-                return true;
-            }
+            return true;
         }
-        
+
+        if (tenant.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase))
+        {
+            return true;
+        }
+
         return false;
     }
 }
-

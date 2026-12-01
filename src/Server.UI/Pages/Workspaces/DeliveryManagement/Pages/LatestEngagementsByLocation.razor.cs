@@ -1,6 +1,6 @@
 using ApexCharts;
-using Cfo.Cats.Application.Common.Interfaces.Locations;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Locations.Queries.GetAll;
 using Cfo.Cats.Application.Features.Participants.Commands;
 using Cfo.Cats.Application.Features.Participants.DTOs;
 using Cfo.Cats.Application.Features.Participants.Queries;
@@ -35,7 +35,6 @@ public partial class LatestEngagementsByLocation
     private LatestEngagementsByLocationDto? _data;
     private MudTable<ParticipantEngagementDto>? _table;
 
-    [Inject] private ILocationService LocationService { get; set; } = null!;
     [Inject] private IParticipantDialogService ParticipantDialogService { get; set; } = null!;
     [Inject] private CatsSessionStorage SessionStorage { get; set; } = null!;
 
@@ -55,8 +54,14 @@ public partial class LatestEngagementsByLocation
         // Support workers see only their own cases; senior/additional-roles users see the whole tenant.
         _isTenantLevel = _canFilterTenant;
 
-        _locations = LocationService.GetVisibleLocations(CurrentUser.TenantId!)
-            .ToDictionary(k => k.Id, e => e.Name);
+        var locationsResult = await GetNewMediator().Send(new GetAllLocationsQuery
+        {
+            TenantId = CurrentUser.TenantId
+        });
+
+        _locations = locationsResult is { Succeeded: true, Data: not null }
+            ? locationsResult.Data.ToDictionary(k => k.Id, e => e.Name)
+            : new Dictionary<int, string>();
 
         Query = new GetLatestEngagementsByLocation.Query
         {

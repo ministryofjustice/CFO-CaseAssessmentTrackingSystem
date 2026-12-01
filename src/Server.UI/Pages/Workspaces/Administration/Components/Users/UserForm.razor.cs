@@ -1,5 +1,7 @@
 using Cfo.Cats.Application.Features.Identity.DTOs;
+using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Tenants.DTOs;
+using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Domain.Identity;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -31,12 +33,27 @@ public partial class UserForm
         var state = await AuthState;
 
         CurrentUser = (await UserManager.GetUserAsync(state.User))!;
-
-        Tenants = TenantsService
-            .GetVisibleTenants(CurrentUser.TenantId!)
-            .OrderBy(x => x.Id);
-
         var roleNames = await UserManager.GetRolesAsync(CurrentUser);
+
+        var profile = new UserProfile
+        {
+            UserId = CurrentUser.Id,
+            UserName = CurrentUser.UserName ?? CurrentUser.Email ?? CurrentUser.Id,
+            Email = CurrentUser.Email ?? $"{CurrentUser.Id}@local",
+            TenantId = CurrentUser.TenantId,
+            TenantName = CurrentUser.TenantName,
+            AssignedRoles = roleNames.ToArray()
+        };
+
+        var tenantsResult = await Mediator.Send(new GetAllTenantsQuery
+        {
+            UserProfile = profile
+        });
+
+        Tenants = tenantsResult is { Succeeded: true, Data: not null }
+            ? tenantsResult.Data.OrderBy(x => x.Id, StringComparer.CurrentCulture)
+            : [];
+
         List<ApplicationRole> userRoles = new();
         foreach (var roleName in roleNames)
         {

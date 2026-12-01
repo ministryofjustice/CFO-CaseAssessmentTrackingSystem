@@ -1,8 +1,8 @@
 using Cfo.Cats.Application.Common.Interfaces.Identity;
-using Cfo.Cats.Application.Common.Interfaces.MultiTenant;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.PathwayPlans.Commands;
 using Cfo.Cats.Application.Features.PathwayPlans.Queries;
+using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Infrastructure.Constants;
 using Cfo.Cats.Server.UI.Components.Identity;
 using Cfo.Cats.Server.UI.Pages.Workspaces.Participants.Services;
@@ -17,9 +17,6 @@ public partial class TasksDue
 
     [Inject]
     public IUserService UserService { get; set; } = null!;
-
-    [Inject]
-    public ITenantService TenantService { get; set; } = null!;
 
     [CascadingParameter]
     public UserProfile UserProfile { get; set; } = null!;
@@ -53,8 +50,14 @@ public partial class TasksDue
             .Where(d => d.TenantId!.StartsWith(UserProfile.TenantId!))
             .ToDictionary(a => a.Id, e => e.DisplayName);
 
-        _tenants = TenantService.GetVisibleTenants(UserProfile.TenantId!)
-            .ToDictionary(k => k.Id, k => k.Name);
+        var tenantsResult = await GetNewMediator().Send(new GetAllTenantsQuery
+        {
+            UserProfile = UserProfile
+        });
+
+        _tenants = tenantsResult is { Succeeded: true, Data: not null }
+            ? tenantsResult.Data.ToDictionary(k => k.Id, k => k.Name)
+            : new Dictionary<string, string>();
 
         if (UserProfile.AssignedRoles is [])
         {

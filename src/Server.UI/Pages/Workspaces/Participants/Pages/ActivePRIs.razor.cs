@@ -1,6 +1,6 @@
 using Cfo.Cats.Application.Common.Interfaces.Identity;
-using Cfo.Cats.Application.Common.Interfaces.Locations;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Locations.Queries.GetAll;
 using Cfo.Cats.Application.Features.Participants.Commands;
 using Cfo.Cats.Application.Features.PathwayPlans.DTOs;
 using Cfo.Cats.Application.Features.PRIs.Commands;
@@ -18,9 +18,6 @@ public partial class ActivePRIs
 {
     [Inject]
     public CatsSessionStorage SessionStorage { get; set; } = null!;
-
-    [Inject]
-    public ILocationService LocationService { get; set; } = null!;
 
     [Inject]
     public IUserService UserService { get; set; } = null!;
@@ -62,8 +59,14 @@ public partial class ActivePRIs
     protected override async Task OnInitializedAsync()
     {
         // Initialise locations and users dictionaries
-        _locations = LocationService.GetVisibleLocations(UserProfile!.TenantId!)
-            .ToDictionary(k => k.Id, e => e.Name);
+        var locationsResult = await Service.Send(new GetAllLocationsQuery
+        {
+            TenantId = UserProfile!.TenantId
+        });
+
+        _locations = locationsResult is { Succeeded: true, Data: not null }
+            ? locationsResult.Data.ToDictionary(k => k.Id, e => e.Name)
+            : new Dictionary<int, string>();
 
         _users = UserService.Summaries
             .Where(d => d.TenantId!.StartsWith(UserProfile.TenantId!))
@@ -316,7 +319,7 @@ public partial class ActivePRIs
                 ParticipantId = pri.ParticipantId,
                 AbandonJustification="",
                 AbandonReason=PriAbandonReason.Other,
-                AbandonedBy=CurrentUser.UserId!
+                AbandonedBy=CurrentUser.UserId
             } }
         };
 
@@ -358,7 +361,7 @@ public partial class ActivePRIs
 
     private async Task ShowRegionDialog()
     {
-        var location = await ParticipantDialogService.PromptForLocationAsync(UserProfile!, l => l.LocationType.IsHub == false && l.LocationType.IsCustody == false, title: "Select Expected Release Region", showAllOption: Query.ExpectedReleaseRegionId.HasValue, allOptionLabel: "All Expected Release Regions");
+        var location = await ParticipantDialogService.PromptForLocationAsync(UserProfile!, l => l.LocationType is { IsHub: false, IsCustody: false }, title: "Select Expected Release Region", showAllOption: Query.ExpectedReleaseRegionId.HasValue, allOptionLabel: "All Expected Release Regions");
         
         if (location is not null)
         {

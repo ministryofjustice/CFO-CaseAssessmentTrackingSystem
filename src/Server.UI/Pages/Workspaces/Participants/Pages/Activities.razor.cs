@@ -1,10 +1,10 @@
 using Cfo.Cats.Application.Common.Interfaces.Identity;
-using Cfo.Cats.Application.Common.Interfaces.MultiTenant;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Activities.DTOs;
 using Cfo.Cats.Application.Features.Activities.Commands;
 using Cfo.Cats.Application.Features.Activities.Queries;
 using Cfo.Cats.Application.Features.Locations.DTOs;
+using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Application.SecurityConstants;
 using Cfo.Cats.Domain.Common.Enums;
 using Cfo.Cats.Infrastructure.Constants;
@@ -36,9 +36,6 @@ public partial class Activities
 
     [Inject]
     public IUserService UserService { get; set; } = null!;
-
-    [Inject]
-    public ITenantService TenantService { get; set; } = null!;
 
     [CascadingParameter]
     private Task<AuthenticationState> AuthState { get; set; } = null!;
@@ -81,8 +78,14 @@ public partial class Activities
             .Where(d => d.TenantId!.StartsWith(UserProfile.TenantId!))
             .ToDictionary(a => a.Id, e => e.DisplayName);
 
-        _tenants = TenantService.GetVisibleTenants(UserProfile.TenantId!)
-            .ToDictionary(k => k.Id, k => k.Name);
+        var tenantsResult = await Service.Send(new GetAllTenantsQuery
+        {
+            UserProfile = UserProfile
+        });
+
+        _tenants = tenantsResult is { Succeeded: true, Data: not null }
+            ? tenantsResult.Data.ToDictionary(k => k.Id, k => k.Name)
+            : new Dictionary<string, string>();
 
         if(UserProfile.AssignedRoles is [])
         {
