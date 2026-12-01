@@ -1,17 +1,13 @@
-﻿@inherits CatsComponentBase
-
-@page "/pages/workspace/participants/{Upci}/PRI"
-
-@using Cfo.Cats.Application.Common.Interfaces.Locations
-@using Cfo.Cats.Application.Common.Validators
+﻿@using Cfo.Cats.Application.Common.Validators
 @using Cfo.Cats.Application.Features.Locations.DTOs
 @using Cfo.Cats.Application.Features.Locations.Queries.GetAll
 @using Cfo.Cats.Application.Features.PRIs.Commands
-@using Cfo.Cats.Domain.Common.Enums
 @using Cfo.Cats.Server.UI.Components.Stepper
 
-@inject ILocationService LocationService
-@inject ICurrentUserService CurrentUserService
+@inherits CatsComponentBase
+
+@page "/pages/workspace/participants/{Upci}/PRI"
+
 @inject IValidator<AddPRI.Command> validator
 
 @if(_model is not null)
@@ -67,7 +63,7 @@
                                     MaxLength="6"
                                     Immediate
                                     InputMode="InputMode.numeric"
-                                    Disabled="_model.Code.SelfAssign && _model.Code.IsSelfAssignmentAllowed"
+                                    Disabled="_model.Code is { SelfAssign: true, IsSelfAssignmentAllowed: true }"
                                     Class="mb-2" />
                      
                                     @if(_model.Code.IsSelfAssignmentAllowed)
@@ -178,6 +174,7 @@
     bool Processing { get; set; }
     bool SubmissionSuccess { get; set; }
     string[]? _submissionErrors;
+    private HashSet<int> _visibleLocationIds = [];
 
     LocationDto[] _communityLocations = [];
     LocationDto[] _custodyLocations = [];
@@ -205,7 +202,9 @@
                 TenantId = CurrentUser!.TenantId
             });
 
-        _custodyLocations = all.Data!.Where(e => e.LocationType.IsCustody).ToArray();
+        var allLocations = all.Data ?? [];
+        _visibleLocationIds = allLocations.Select(e => e.Id).ToHashSet();
+        _custodyLocations = allLocations.Where(e => e.LocationType.IsCustody).ToArray();
 
         _model.Release.CustodyLocation = CurrentLocation;
     }
@@ -219,9 +218,7 @@
         if(_model is { Release.ExpectedRegion: not null} )
         {
             // Allow self assignment if user has access to expected release region
-            _model.Code.IsSelfAssignmentAllowed = LocationService
-                .GetVisibleLocations(CurrentUserService.TenantId!).Select(l => l.Id)
-                .Contains(_model.Release.ExpectedRegion.Id);
+            _model.Code.IsSelfAssignmentAllowed = _visibleLocationIds.Contains(_model.Release.ExpectedRegion.Id);
         }
         else
         {

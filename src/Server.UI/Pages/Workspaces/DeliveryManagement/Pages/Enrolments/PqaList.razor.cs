@@ -1,9 +1,9 @@
 using Cfo.Cats.Application.Common.Interfaces.Identity;
-using Cfo.Cats.Application.Common.Interfaces.MultiTenant;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.QualityAssurance.Commands;
 using Cfo.Cats.Application.Features.QualityAssurance.DTOs;
 using Cfo.Cats.Application.Features.QualityAssurance.Queries;
+using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Infrastructure.Constants;
 using Cfo.Cats.Server.UI.Components.Identity;
 using Cfo.Cats.Server.UI.Services;
@@ -16,9 +16,6 @@ public partial class PqaList
     
     [Inject]
     public IUserService UserService { get; set; } = null!;
-
-    [Inject]
-    public ITenantService TenantService { get; set; } = null!;
 
     [Inject]
     public CatsSessionStorage SessionStorage { get; set; } = null!;
@@ -58,8 +55,14 @@ public partial class PqaList
             .Where(d => d.TenantId!.StartsWith(UserProfile.TenantId!))
             .ToDictionary(a => a.Id, e => e.DisplayName);
 
-        _tenants = TenantService.GetVisibleTenants(UserProfile.TenantId!)
-                    .ToDictionary(k => k.Id, k => k.Name);
+        var tenantsResult = await Service.Send(new GetAllTenantsQuery
+        {
+            UserProfile = UserProfile
+        });
+
+        _tenants = tenantsResult is { Succeeded: true, Data: not null }
+            ? tenantsResult.Data.ToDictionary(k => k.Id, k => k.Name)
+            : new Dictionary<string, string>();
 
         var cached = await SessionStorage.GetAsync<PQASessionData>();
 

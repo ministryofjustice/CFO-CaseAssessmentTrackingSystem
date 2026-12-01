@@ -4,6 +4,7 @@ using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Application.Features.Identity.Notifications.IdentityEvents;
+using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Application.SecurityConstants;
 using Cfo.Cats.Domain.Common.Enums;
 using Cfo.Cats.Domain.Identity;
@@ -28,7 +29,7 @@ public partial class Users
 
     private ApplicationUser? _currentUser;
     private IEnumerable<string> _currentRoles = [];
-    private int _defaultPageSize = 9;
+    private readonly int _defaultPageSize = 9;
     private readonly ApplicationUserDto _currentDto = new();
     private string _searchString = string.Empty;
     private string? _selectedTenantId;
@@ -36,7 +37,7 @@ public partial class Users
     private readonly List<PermissionModel> _permissions = new();
     private readonly IList<Claim> _assignedClaims = null!;
     private List<ApplicationUserDto> _pagedUsers = new();
-    private HashSet<string> _expandedUsers = new();
+    private readonly HashSet<string> _expandedUsers = new();
     private bool _initialised;
     private bool _processing;
     private bool _showPermissionsDrawer;
@@ -106,12 +107,16 @@ public partial class Users
             .ProjectTo<ApplicationRoleDto>(Mapper.ConfigurationProvider)
             .ToListAsync();
 
-        _roleNames = _roles.OrderBy(x => x.Name).Select(x => x.Name);
+        _roleNames = _roles.OrderBy(x => x.Name, StringComparer.CurrentCulture).Select(x => x.Name);
 
-        _tenants = TenantsService.DataSource
-            .Where(x => x.Id.StartsWith(_currentUser!.TenantId!))
-            .OrderBy(t => t.Id)
-            .ToDictionary(k => k.Id, v => v.Name);
+        var tenantsResult = await GetNewMediator().Send(new GetAllTenantsQuery
+        {
+            UserProfile = UserProfile
+        });
+
+        _tenants = tenantsResult is { Succeeded: true, Data: not null }
+            ? tenantsResult.Data.OrderBy(t => t.Id, StringComparer.CurrentCulture).ToDictionary(k => k.Id, v => v.Name)
+            : new Dictionary<string, string>();
 
         UsersStateContainer.OnChange += OnPresenceChanged;
         await RefreshOnlineUsersAsync();
@@ -182,16 +187,12 @@ public partial class Users
             return;
         }
 
-        _searchString = text!.ToLower();
+        _searchString = text!.ToLowerInvariant();
         _currentPage = 1;
         await LoadUsersAsync();
     }
 
-    private async Task OnRefresh()
-    {
-        TenantsService.Refresh();
-        await LoadUsersAsync();
-    }
+    private Task OnRefresh() => LoadUsersAsync();
 
     private async Task OnExport()
     {

@@ -1,6 +1,5 @@
 ﻿@page "/pages/workspace/administration/tenants"
 
-@using Cfo.Cats.Application.Common.Interfaces.MultiTenant
 @using Cfo.Cats.Application.Features.Tenants.DTOs
 @using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components
 @using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components.Tenants
@@ -8,7 +7,6 @@
 @attribute [Authorize(Policy = SecurityPolicies.SystemFunctionsRead)]
 
 @inject IStringLocalizer<Tenants> L
-@inject ITenantService TenantService
 
 @inherits CatsComponentBase
 
