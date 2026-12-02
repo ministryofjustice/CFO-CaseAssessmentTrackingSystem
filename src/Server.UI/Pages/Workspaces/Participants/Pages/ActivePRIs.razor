@@ -119,10 +119,10 @@
                 }
             </MudTd>
             <MudTd>
-                <MudText Typo="Typo.body1">@UserService.GetDisplayName(context.CreatedBy!)</MudText>
+                <MudText Typo="Typo.body1">@GetDisplayName(context.CreatedBy)</MudText>
             </MudTd>
             <MudTd>
-                <MudText Typo="Typo.body1">@UserService.GetDisplayName(context.AssignedTo!)</MudText>
+                <MudText Typo="Typo.body1">@GetDisplayName(context.AssignedTo)</MudText>
             </MudTd>
             <MudTd>
                 <MudText Typo="Typo.body1">@context.ExpectedReleaseRegion?.Name</MudText>
@@ -196,13 +196,13 @@ else
                         <MudGrid Spacing="2">
                             <MudItem xs="4">
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary">Custody Support Worker</MudText>
-                                <MudText Typo="Typo.body1">@UserService.GetDisplayName(@item.CreatedBy!)</MudText>
+                                <MudText Typo="Typo.body1">@GetDisplayName(item.CreatedBy)</MudText>
                             </MudItem>
 
                             <MudItem xs="4">
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary">Community Support Worker
                                 </MudText>
-                                <MudText Typo="Typo.body1">@UserService.GetDisplayName(@item.AssignedTo!)</MudText>
+                                <MudText Typo="Typo.body1">@GetDisplayName(item.AssignedTo)</MudText>
                             </MudItem>
 
                             <MudItem xs="4">

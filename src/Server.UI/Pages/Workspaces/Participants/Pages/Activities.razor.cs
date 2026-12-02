@@ -1,8 +1,8 @@
-using Cfo.Cats.Application.Common.Interfaces.Identity;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Activities.DTOs;
 using Cfo.Cats.Application.Features.Activities.Commands;
 using Cfo.Cats.Application.Features.Activities.Queries;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Features.Locations.DTOs;
 using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Application.SecurityConstants;
@@ -33,9 +33,6 @@ public partial class Activities
 {
     [Inject]
     public CatsSessionStorage SessionStorage { get; set; } = null!;
-
-    [Inject]
-    public IUserService UserService { get; set; } = null!;
 
     [CascadingParameter]
     private Task<AuthenticationState> AuthState { get; set; } = null!;
@@ -74,9 +71,10 @@ public partial class Activities
         var state = await AuthState;
         Query.IncludeInternalNotes = (await AuthService.AuthorizeAsync(state.User, SecurityPolicies.Internal)).Succeeded;
 
-        _users = UserService.Summaries
-            .Where(d => d.TenantId!.StartsWith(UserProfile.TenantId!))
-            .ToDictionary(a => a.Id, e => e.DisplayName);
+        var usersResult = await Service.Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
 
         var tenantsResult = await Service.Send(new GetAllTenantsQuery
         {

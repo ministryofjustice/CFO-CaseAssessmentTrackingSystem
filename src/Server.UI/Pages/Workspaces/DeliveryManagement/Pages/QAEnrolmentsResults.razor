@@ -1,16 +1,12 @@
 ﻿@page "/pages/workspace/deliverymanagement/qa-enrolment-results"
-@inherits CatsComponent<PaginatedData<QAEnrolmentsResultsSummaryDto>>
-@attribute [Authorize(Policy = SecurityPolicies.AuthorizedUser)]
 
-@using Cfo.Cats.Application.Common.Interfaces.Identity
-@using Cfo.Cats.Domain.Common.Enums
-@using Cfo.Cats.Server.UI.Pages.Dashboard.Components
+@using System.Globalization
 @using Cfo.Cats.Application.Features.QualityAssurance.DTOs
-@using Cfo.Cats.Server.UI.Components.Locations
 @using Cfo.Cats.Server.UI.Pages.Workspaces.DeliveryManagement.Components
 @using Humanizer
 
-@inject IUserService UserService
+@inherits CatsComponent<PaginatedData<QAEnrolmentsResultsSummaryDto>>
+@attribute [Authorize(Policy = SecurityPolicies.AuthorizedUser)]
 
 <DeliveryManagementPageHeader />
 
@@ -78,14 +74,14 @@
                         </MudMenu>
                     </MudTd>
                     <MudTd DataLabel="Participant">@context.Participant @context.ParticipantId</MudTd>
-                    <MudTd DataLabel="Submitted By">@UserService.GetDisplayName(context.SubmittedBy)</MudTd>
-                    <MudTd DataLabel="Submitted On">@context.SubmittedOn?.ToLocalTime().ToString("g")</MudTd>
+                    <MudTd DataLabel="Submitted By">@GetDisplayName(context.SubmittedBy)</MudTd>
+                    <MudTd DataLabel="Submitted On">@context.SubmittedOn?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</MudTd>
                     <MudTd DataLabel="Status">
                         <MudChip T="string" Style="@($"background-color:{context.Status.Colour}; color:white;")" Size="Size.Small">
                             @context.Status.Name
                         </MudChip>
                     </MudTd>
-                    <MudTd DataLabel="Approved / Returned On">@context.CompletedOn?.ToLocalTime().ToString("g")</MudTd>
+                    <MudTd DataLabel="Approved / Returned On">@context.CompletedOn?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)</MudTd>
                     <MudTd DataLabel="Originally Submitted">@context.OriginallySubmitted.ToShortDateOrEmptyString()</MudTd>
                     <MudTd DataLabel="Took Place At">@context.TookPlaceAtLocationName</MudTd>
                 </RowTemplate>
@@ -120,13 +116,13 @@
                             </MudStack>
                             <MudStack Row="true">
                                 <MudText Typo="Typo.body1">
-                                    Submitted by @UserService.GetDisplayName(enrolment.SubmittedBy) on @enrolment.SubmittedOn?.ToLocalTime().ToString("g").
+                                    Submitted by @GetDisplayName(enrolment.SubmittedBy) on @enrolment.SubmittedOn?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture).
                                 </MudText>
                                 <MudSpacer />
                                 <MudText Typo="Typo.body1">
                                     @(enrolment.Status == EnrolmentStatus.ApprovedStatus
-                                        ? $"Approved On: {enrolment.CompletedOn?.ToLocalTime().ToString("g")}"
-                                        : $"Returned On: {enrolment.CompletedOn?.ToLocalTime().ToString("g")}")
+                                        ? $"Approved On: {enrolment.CompletedOn?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)}"
+                                        : $"Returned On: {enrolment.CompletedOn?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)}")
                                 </MudText>
                             </MudStack>
                             <MudStack Row="true">
@@ -176,7 +172,7 @@
             }
             @foreach (var note in notes)
             {
-                <MudTooltip Text="@note.Created.ToLocalTime().ToString("ddd, dd MMM yyyy 'at' HH:mm")">
+                <MudTooltip Text="@note.Created.ToLocalTime().ToString("ddd, dd MMM yyyy 'at' HH:mm", CultureInfo.CurrentCulture)">
                     <MudCard Outlined="false" Elevation="25">
                         <MudCardContent>
                             <MudText Typo="Typo.body1">@note.Message</MudText>

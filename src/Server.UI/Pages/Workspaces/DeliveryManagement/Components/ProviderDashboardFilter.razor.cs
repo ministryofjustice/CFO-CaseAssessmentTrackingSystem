@@ -1,5 +1,5 @@
-using Cfo.Cats.Application.Common.Interfaces.Identity;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Server.UI.Components.Identity;
 
@@ -14,9 +14,6 @@ public partial class ProviderDashboardFilter
 {
     [Inject]
     private IMediator Mediator { get; set; } = null!;
-
-    [Inject]
-    private IUserService UserService { get; set; } = null!;
 
     [Parameter, EditorRequired]
     public UserProfile CurrentUser { get; set; } = null!;
@@ -60,9 +57,10 @@ public partial class ProviderDashboardFilter
 
     protected override async Task OnInitializedAsync()
     {
-        _users = UserService.Summaries
-            .Where(d => d.TenantId!.StartsWith(CurrentUser.TenantId!))
-            .ToDictionary(a => a.Id, e => e.DisplayName);
+        var usersResult = await Mediator.Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
 
         var result = await Mediator.Send(new GetAllTenantsQuery
         {

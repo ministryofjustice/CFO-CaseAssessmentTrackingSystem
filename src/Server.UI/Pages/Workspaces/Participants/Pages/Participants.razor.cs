@@ -1,5 +1,5 @@
-using Cfo.Cats.Application.Common.Interfaces.Identity;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Features.Labels.DTOs;
 using Cfo.Cats.Application.Features.Labels.Queries;
 using Cfo.Cats.Application.Features.Participants.Caching;
@@ -34,9 +34,6 @@ public enum QuickFilter
 
 public partial class Participants
 {
-    [Inject]
-    public IUserService UserService {get;set;} = null!;
-
     [Inject]
     public CatsSessionStorage SessionStorage { get;set; } = null!;
 
@@ -105,9 +102,10 @@ public partial class Participants
         var authState = await AuthState;
         _canReassign = (await AuthorizationService.AuthorizeAsync(authState.User, SecurityPolicies.Reassign)).Succeeded;
 
-        _users = UserService.Summaries
-            .Where(d => d.TenantId!.StartsWith(UserProfile.TenantId!))
-            .ToDictionary(a => a.Id, e => e.DisplayName);
+        var usersResult = await Service.Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
 
         var tenantsResult = await Service.Send(new GetAllTenantsQuery
         {

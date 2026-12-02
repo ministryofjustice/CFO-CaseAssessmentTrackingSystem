@@ -1,5 +1,5 @@
-using Cfo.Cats.Application.Common.Interfaces.Identity;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Features.QualityAssurance.Commands;
 using Cfo.Cats.Application.Features.QualityAssurance.DTOs;
 using Cfo.Cats.Application.Features.QualityAssurance.Queries;
@@ -14,9 +14,6 @@ public partial class PqaList
 {
     [CascadingParameter] private UserProfile UserProfile { get; set; } = null!;
     
-    [Inject]
-    public IUserService UserService { get; set; } = null!;
-
     [Inject]
     public CatsSessionStorage SessionStorage { get; set; } = null!;
 
@@ -51,9 +48,10 @@ public partial class PqaList
     
     protected override async Task OnInitializedAsync()
     {
-        _users = UserService.Summaries
-            .Where(d => d.TenantId!.StartsWith(UserProfile.TenantId!))
-            .ToDictionary(a => a.Id, e => e.DisplayName);
+        var usersResult = await Service.Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
 
         var tenantsResult = await Service.Send(new GetAllTenantsQuery
         {
