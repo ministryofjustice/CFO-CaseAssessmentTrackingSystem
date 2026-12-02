@@ -42,7 +42,15 @@ public partial class LatestEngagementsByLocation
     [CascadingParameter] public UserProfile CurrentUser { get; set; } = null!;
     [CascadingParameter(Name = "IsDarkMode")] private bool IsDarkMode { get; set; }
 
-    private GetLatestEngagementsByLocation.Query Query { get; set; } = null!;
+    private GetLatestEngagementsByLocation.Query Query { get; set; } = new()
+    {
+        CurrentUser = new UserProfile
+        {
+            UserId = string.Empty,
+            UserName = string.Empty,
+            Email = string.Empty
+        }
+    };
 
     private ApexChartOptions<LocationEngagementSummaryDto> _options = null!;
 
@@ -430,4 +438,9 @@ public partial class LatestEngagementsByLocation
             ProfilePictureDataUrl = CurrentUser.ProfilePictureDataUrl
         };
     }
+
+    private string GetSelectedLocationLabel()
+        => _selectedLocationId != 0 && _locations.TryGetValue(_selectedLocationId, out var name)
+            ? name
+            : "All Locations";
 }
