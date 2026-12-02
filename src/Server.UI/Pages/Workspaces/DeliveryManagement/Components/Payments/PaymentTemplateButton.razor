@@ -1,0 +1,32 @@
+@using Cfo.Cats.Server.UI.Pages.Activities.Components
+
+@if (ActivityId is { } activityId && DocumentId is { } documentId)
+{
+    <MudTooltip Text="@ConstantString.ViewTemplate">
+        <MudIconButton Icon="@Icons.Material.Filled.DocumentScanner"
+                       Color="Color.Secondary" Size="MudBlazor.Size.Small"
+                       aria-label="@ConstantString.ViewTemplate"
+                       OnClick="@(() => ViewTemplate(activityId, documentId))" />
+    </MudTooltip>
+}
+
+@code {
+    [Parameter] public Guid? ActivityId { get; set; }
+    [Parameter] public Guid? DocumentId { get; set; }
+    [Parameter, EditorRequired] public required string Title { get; set; }
+
+    private async Task ViewTemplate(Guid activityId, Guid documentId)
+    {
+        var parameters = new DialogParameters<ViewActivityTemplateDialog>
+        {
+            { x => x.ActivityId, activityId },
+            { x => x.DocumentId, documentId }
+        };
+        await DialogService.ShowAsync<ViewActivityTemplateDialog>(Title, parameters, new DialogOptions
+        {
+            MaxWidth = MaxWidth.ExtraLarge,
+            FullWidth = true,
+            CloseButton = false
+        });
+    }
+}

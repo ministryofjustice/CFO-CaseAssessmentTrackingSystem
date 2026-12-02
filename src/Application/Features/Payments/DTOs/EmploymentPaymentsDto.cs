@@ -10,6 +10,8 @@ public class EmploymentPaymentsDto
 
 public class EmploymentPaymentDto
 {
+    public Guid ActivityId { get; set; }
+    public Guid? DocumentId { get; set; }
     public required DateTime CreatedOn { get; set; }
     public required DateTime CommencedOn { get; set; }
     public required DateTime ActivityApproved { get; set; }

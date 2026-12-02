@@ -16,11 +16,18 @@ public static class GetEmploymentPayments
         public string? ContractId { get; set; }
     }
 
-    public class Handler(IUnitOfWork unitOfWork, ITargetsProvider targetsProvider) : IQueryHandler<Query, Result<EmploymentPaymentsDto>>
+    public class Handler(IUnitOfWork unitOfWork, ITargetsProvider targetsProvider, ICurrentUserService? currentUser) : IQueryHandler<Query, Result<EmploymentPaymentsDto>>
     {
         public async Task<Result<EmploymentPaymentsDto>> Handle(Query request, CancellationToken cancellationToken)
         {
             EmploymentPaymentsDto result = new();
+            if (currentUser is not null && string.IsNullOrEmpty(currentUser.TenantId))
+            {
+                return Result<EmploymentPaymentsDto>.Failure("Unable to determine your tenant.");
+            }
+
+            var templateTenantId = currentUser?.TenantId;
+            var archivedStatus = EnrolmentStatus.ArchivedStatus;
 
             var query = from ep in unitOfWork.DbContext.EmploymentPayments
                         join dd in unitOfWork.DbContext.DateDimensions on ep.PaymentPeriod equals dd.TheDate
@@ -33,6 +40,11 @@ public static class GetEmploymentPayments
                         select new
                         {
                             ep.CreatedOn,
+                            ep.ActivityId,
+                            DocumentId = !string.IsNullOrEmpty(templateTenantId)
+                                && a.TenantId.StartsWith(templateTenantId)
+                                && a.Participant != null && a.Participant.EnrolmentStatus != archivedStatus
+                                && a.DocumentId != Guid.Empty ? (Guid?)a.DocumentId : null,
                             a.CommencedOn,
                             ep.ActivityApproved,
                             ep.ParticipantId,
@@ -70,6 +82,8 @@ public static class GetEmploymentPayments
                 .Select(x => new EmploymentPaymentDto
                 {
                     CreatedOn = x.CreatedOn,
+                    ActivityId = x.ActivityId,
+                    DocumentId = x.DocumentId,
                     CommencedOn = x.CommencedOn,
                     ActivityApproved = x.ActivityApproved,
                     ParticipantId = x.ParticipantId,

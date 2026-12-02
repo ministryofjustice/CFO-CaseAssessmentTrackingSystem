@@ -1,0 +1,69 @@
+@using Cfo.Cats.Application.Common.Interfaces.Identity
+@using Cfo.Cats.Application.Features.Activities.Queries
+@inherits CatsComponent<GetActivityDecisionHistory.Entry[]>
+@inject IUserService UserService
+
+<MudText Typo="Typo.caption">Submission details come from queue creation; decision details come from the queue record's last update.</MudText>
+@if (Loading)
+{
+    <MudLoading Text="Loading history" />
+}
+else if (ErrorMessage is not null)
+{
+    <MudAlert Severity="Severity.Error">@ErrorMessage</MudAlert>
+}
+else if (Data is { Length: > 0 })
+{
+    <MudTimeline TimelineOrientation="TimelineOrientation.Vertical" TimelinePosition="TimelinePosition.Start" Class="mt-2">
+        @foreach (var entry in Data)
+        {
+            <MudTimelineItem Size="Size.Small" Color="@OutcomeColor(entry.Outcome)" Elevation="0">
+                <MudPaper Outlined="true" Class="pa-3 activity-history-card">
+                    <MudText Typo="Typo.subtitle2">@entry.Stage: @entry.Outcome</MudText>
+                    <MudText Typo="Typo.body1">@(UserService.GetDisplayName(entry.UserId) ?? entry.UserId ?? "User unavailable")</MudText>
+                    <MudText Typo="Typo.body1">@(entry.LastUpdated?.ToLocalTime().ToString("g") ?? "Date unavailable")</MudText>
+                    @foreach (var note in entry.Notes)
+                    {
+                        <MudDivider Class="my-2" />
+                        <MudText Typo="Typo.subtitle2">@note.Kind</MudText>
+                        <MudText Typo="Typo.caption">
+                            @(UserService.GetDisplayName(note.UserId) ?? note.UserId ?? "User unavailable")
+                            &middot; @(note.Created?.ToLocalTime().ToString("g") ?? "Date unavailable")
+                        </MudText>
+                        @if (!string.IsNullOrWhiteSpace(note.ReturnReason))
+                        {
+                            <MudText Typo="Typo.body1"><strong>Return reason:</strong> @note.ReturnReason</MudText>
+                        }
+                        <MudText Typo="Typo.body1" Class="activity-history-note">@note.Message</MudText>
+                    }
+                </MudPaper>
+            </MudTimelineItem>
+        }
+    </MudTimeline>
+}
+else
+{
+    <MudText>No queue history available.</MudText>
+}
+
+<style>
+    .activity-history-card.mud-paper-outlined { border-width: 2px; }
+    .activity-history-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+
+@code {
+    [Parameter, EditorRequired] public required Guid ActivityId { get; set; }
+    [Parameter, EditorRequired] public required Guid DocumentId { get; set; }
+
+    protected override IQuery<Result<GetActivityDecisionHistory.Entry[]>> CreateQuery() =>
+        new GetActivityDecisionHistory.Query { ActivityId = ActivityId, DocumentId = DocumentId };
+
+    private static Color OutcomeColor(string outcome) => outcome switch
+    {
+        "Accepted" => Color.Success,
+        "Returned" => Color.Error,
+        "Escalated" => Color.Warning,
+        "In progress" => Color.Info,
+        _ => Color.Primary
+    };
+}

@@ -46,7 +46,7 @@ public partial class ActivityPayments
                 },
                 Export = new ExportOptions
                 {
-                    Csv = new ExportCSV { Filename = "ActivityPayments-Chart"  },
+                    Csv = new ExportCSV { Filename = "ActivityPayments-Chart" },
                     Png = new ExportPng { Filename = "ActivityPayments-Chart" },
                     Svg = new ExportSvg { Filename = "ActivityPayments-Chart" }
                 }
@@ -77,7 +77,7 @@ public partial class ActivityPayments
             Mode = IsDarkMode ? Mode.Dark : Mode.Light
         }
     };
-    
+
     private ActivityPaymentDto[] _payments = [];
     private List<ActivityPaymentSummaryDto> _summaryData = [];
 

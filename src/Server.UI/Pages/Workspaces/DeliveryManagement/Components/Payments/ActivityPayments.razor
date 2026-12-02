@@ -89,6 +89,7 @@
                         </MudTableSortLabel>
                     </MudTh>
                     <MudTh>Payable</MudTh>
+                    <MudTh>Template</MudTh>
                 </HeaderContent>
                 <RowTemplate>
                     @if (Contract is null)
@@ -138,6 +139,10 @@
                             </MudTooltip>
                         }
 
+                    </MudTd>
+                    <MudTd DataLabel="Template">
+                        <PaymentTemplateButton ActivityId="@context.ActivityId" DocumentId="@context.DocumentId"
+                                               Title="@($"{context.ParticipantName} {context.ParticipantId}: {context.Category}")" />
                     </MudTd>
                 </RowTemplate>
                 <PagerContent>

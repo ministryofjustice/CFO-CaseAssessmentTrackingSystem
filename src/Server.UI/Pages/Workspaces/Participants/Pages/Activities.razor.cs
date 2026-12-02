@@ -403,12 +403,13 @@ public partial class Activities
 
         var parameters = new DialogParameters<ViewActivityTemplateDialog>
         {
-            { x => x.DocumentId, activity.DocumentId.Value }
+            { x => x.DocumentId, activity.DocumentId.Value },
+            { x => x.ActivityId, activity.ActivityId }
         };
 
         await DialogService.ShowAsync<ViewActivityTemplateDialog>($"{activity.Participant} {activity.ParticipantId}: {activity.Definition.Type.Name}", parameters, new DialogOptions
         {
-            MaxWidth = MaxWidth.Large,
+            MaxWidth = MaxWidth.ExtraLarge,
             FullWidth = true,
             CloseButton = false
         });
