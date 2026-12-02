@@ -1,10 +1,9 @@
-﻿@using Cfo.Cats.Domain.Common.Enums
-@using Cfo.Cats.Server.UI.Pages.Participants.Components.DMS.Offloc
+﻿@using Cfo.Cats.Server.UI.Pages.Participants.Components.DMS.Offloc
 @using Cfo.Cats.Server.UI.Pages.Participants.Components.DMS.Delius
+
 @inherits CatsComponentBase
 
-
-@if (ConsentStatus == ConsentStatus.PendingStatus)
+@if (!IsConsentGranted)
 {
     <MudAlert Severity="Severity.Normal">
         Information will become available once consent has been approved.
@@ -12,7 +11,6 @@
 }
 else
 {
-
     <MudAlert Severity="Severity.Warning">
         The offence information below contains data that has been obtained and merged from other systems. All information should be validated with the supervising officer / offender manager prior to use. {OPTIONAL: Please notify the Service Desk if you identify any errors}
     </MudAlert>
@@ -44,5 +42,3 @@ else
         }
     </MudExpansionPanels>
 }
-
-
