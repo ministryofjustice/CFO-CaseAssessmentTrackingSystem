@@ -1,5 +1,5 @@
-using Cfo.Cats.Application.Common.Interfaces.Identity;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Features.PathwayPlans.Commands;
 using Cfo.Cats.Application.Features.PathwayPlans.Queries;
 using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
@@ -14,9 +14,6 @@ public partial class TasksDue
 {
     [Inject]
     public CatsSessionStorage SessionStorage { get; set; } = null!;
-
-    [Inject]
-    public IUserService UserService { get; set; } = null!;
 
     [CascadingParameter]
     public UserProfile UserProfile { get; set; } = null!;
@@ -46,9 +43,10 @@ public partial class TasksDue
     {
         Query.CurrentUser = UserProfile;
 
-        _users = UserService.Summaries
-            .Where(d => d.TenantId!.StartsWith(UserProfile.TenantId!))
-            .ToDictionary(a => a.Id, e => e.DisplayName);
+        var usersResult = await GetNewMediator().Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
 
         var tenantsResult = await GetNewMediator().Send(new GetAllTenantsQuery
         {

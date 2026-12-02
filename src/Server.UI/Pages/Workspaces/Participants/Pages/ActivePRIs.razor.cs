@@ -1,5 +1,5 @@
-using Cfo.Cats.Application.Common.Interfaces.Identity;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Features.Locations.Queries.GetAll;
 using Cfo.Cats.Application.Features.Participants.Commands;
 using Cfo.Cats.Application.Features.PathwayPlans.DTOs;
@@ -19,9 +19,6 @@ public partial class ActivePRIs
     [Inject]
     public CatsSessionStorage SessionStorage { get; set; } = null!;
 
-    [Inject]
-    public IUserService UserService { get; set; } = null!;
-    
     [Inject]
     public IParticipantDialogService ParticipantDialogService { get; set; } = null!;
     
@@ -68,9 +65,10 @@ public partial class ActivePRIs
             ? locationsResult.Data.ToDictionary(k => k.Id, e => e.Name)
             : new Dictionary<int, string>();
 
-        _users = UserService.Summaries
-            .Where(d => d.TenantId!.StartsWith(UserProfile.TenantId!))
-            .ToDictionary(a => a.Id, e => e.DisplayName);
+        var usersResult = await Service.Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
 
         Query.CurrentUser = UserProfile;
         
@@ -231,6 +229,9 @@ public partial class ActivePRIs
     }
 
     private static string ParticipantUrl(string participantId) => $"/pages/workspace/participants/{participantId}?from=activepri";
+    
+    private string GetDisplayName(string? userId)
+        => !string.IsNullOrWhiteSpace(userId) && _users.TryGetValue(userId, out var name) ? name : "Unknown";
 
     private void ViewParticipant(PRIPaginationDto pri) => Navigation.NavigateTo(ParticipantUrl(pri.ParticipantId));
 
