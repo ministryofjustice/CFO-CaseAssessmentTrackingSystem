@@ -43,7 +43,17 @@ public partial class EngagementsByLocation
     [CascadingParameter] public UserProfile CurrentUser { get; set; } = null!;
     [CascadingParameter(Name = "IsDarkMode")] private bool IsDarkMode { get; set; }
 
-    private GetEngagementsByLocation.Query Query { get; set; } = null!;
+    private GetEngagementsByLocation.Query Query { get; set; } = new()
+    {
+        CurrentUser = new UserProfile
+        {
+            UserId = string.Empty,
+            UserName = string.Empty,
+            Email = string.Empty
+        },
+        Month = DateTime.Now.Month,
+        Year = DateTime.Now.Year
+    };
 
     private ApexChartOptions<EngagementLocationCategoryCountDto> _options = null!;
 
@@ -401,7 +411,7 @@ public partial class EngagementsByLocation
     }
     private Task SaveSessionState()
     {
-        var locationName = _selectedLocationId != 0 ? _locations[_selectedLocationId] : null;
+        var locationName = _selectedLocationId != 0 && _locations.TryGetValue(_selectedLocationId, out var name) ? name : null;
         return SessionStorage.SetAsync(EngagementsByLocationSessionData.FromState(
             _visualMode,
             Query.Month,
@@ -413,4 +423,9 @@ public partial class EngagementsByLocation
             Query.TenantId,
             _selectedTenantName));
     }
+
+    private string GetSelectedLocationLabel()
+        => _selectedLocationId != 0 && _locations.TryGetValue(_selectedLocationId, out var name)
+            ? name
+            : "All Locations";
 }

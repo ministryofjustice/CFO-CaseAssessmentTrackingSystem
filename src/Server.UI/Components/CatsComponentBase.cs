@@ -2,8 +2,9 @@
 
 public abstract class CatsComponentBase : OwningComponentBase
 {
-    protected CancellationToken ComponentCancellationToken => _cts.Token;
     private readonly CancellationTokenSource _cts = new();
+    private readonly CancellationToken _componentCancellationToken;
+    protected CancellationToken ComponentCancellationToken => _componentCancellationToken;
     
     [Inject]
     private IServiceProvider ServiceProvider { get; set; } = null!;
@@ -13,7 +14,9 @@ public abstract class CatsComponentBase : OwningComponentBase
 
     [Parameter]
     public EventCallback OnUpdate { get; set; }
-    
+
+    protected CatsComponentBase() => _componentCancellationToken = _cts.Token;
+
     protected IMediator GetNewMediator()
     {
         // Create a new scope and return a new instance of IMediator
