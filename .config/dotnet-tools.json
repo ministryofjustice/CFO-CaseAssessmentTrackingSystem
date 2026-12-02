@@ -17,7 +17,7 @@
       "rollForward": false
     },
     "microsoft.sqlpackage": {
-      "version": "170.5.96",
+      "version": "170.6.60",
       "commands": [
         "sqlpackage"
       ],
