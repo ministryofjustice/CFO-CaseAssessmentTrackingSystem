@@ -13,7 +13,6 @@
 @implements IDisposable
 
 @inject IUsersStateContainer UsersStateContainer
-@inject IUserService UserService
 @inject IFusionCache FusionCache;
 @inject IFusionCache Cache;
 @inject INetworkIpProvider NetworkIpProvider
@@ -200,7 +199,7 @@
                                                 <tr>
                                                     <td>@(note.CallReference ?? "None")</td>
                                                     <td>@note.Message</td>
-                                                    <td>@(UserService.GetDisplayName(note.CreatedBy) ?? "Unknown")</td>
+                                                    <td>@GetDisplayName(note.CreatedBy)</td>
                                                     <td>@note.Created?.ToLocalTime()</td>
                                                 </tr>
                                             }

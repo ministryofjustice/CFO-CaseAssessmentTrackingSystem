@@ -1,5 +1,4 @@
-﻿using Cfo.Cats.Application.Common.Interfaces.Identity;
-using Cfo.Cats.Application.Common.Security;
+﻿using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Dashboard.DTOs;
 using Cfo.Cats.Application.Features.Dashboard.Queries;
 
@@ -11,12 +10,10 @@ public partial class RiskDue
 
     private RiskDueDto[] Model { get; set; } = [];
 
-    private bool _approvedOnly = true;
+    private readonly bool _approvedOnly = true;
 
     [CascadingParameter]
-    public UserProfile CurrentUser { get; set; } = default!;
-
-    [Inject] private IUserService UserService { get; set; } = default!;
+    public UserProfile CurrentUser { get; set; } = null!;
 
     protected override Task OnInitializedAsync() => Refresh();
 
@@ -37,7 +34,5 @@ public partial class RiskDue
         Model = result.Data ?? [];
 
         _loading = false;
-
     }
-    
 }
