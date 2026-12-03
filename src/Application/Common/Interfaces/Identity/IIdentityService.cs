@@ -1,5 +1,4 @@
-﻿using Cfo.Cats.Application.Common.Models;
-using Cfo.Cats.Application.Features.Identity.DTOs;
+﻿using Cfo.Cats.Application.Features.Identity.DTOs;
 
 namespace Cfo.Cats.Application.Common.Interfaces.Identity;
 
@@ -14,5 +13,8 @@ public interface IIdentityService
     Task<ApplicationUserDto?> GetApplicationUserDto(string userName, CancellationToken cancellation = default);
     string GetUserName(string userId);
     Task<List<ApplicationUserDto>?> GetUsers(string? tenantId, CancellationToken cancellation = default);
+    Task<Result> UnlockUserAsync(string userId, CancellationToken cancellation = default);
+    Task<Result> SetUserStatusAsync(string userId, UserStatus status, DateTimeOffset? lockoutEnd, bool confirmEmail, CancellationToken cancellation = default);
+    Task<Result> ResetPasswordAsync(string userId, string password, CancellationToken cancellation = default);
     void RemoveApplicationUserCache(string userName);
 }

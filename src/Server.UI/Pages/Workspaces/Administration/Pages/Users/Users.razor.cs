@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Identity.Commands;
 using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Features.Identity.Notifications.IdentityEvents;
@@ -197,7 +198,7 @@ public partial class Users
         try
         {
             _downloading = true;
-            var result = await GetNewMediator().Send(new Application.Features.Identity.Commands.ExportUsers.Command()
+            var result = await GetNewMediator().Send(new ExportUsers.Command()
             {
                 TenantId = _selectedTenantId,
                 SearchString = _searchString,
@@ -354,11 +355,10 @@ public partial class Users
 
     private async Task OnUnlock(ApplicationUserDto item)
     {
-        var user = await _userManager.FindByIdAsync(item.Id) ??
-                   throw new NotFoundException($"Application user not found {item.Id}.");
-
-        user.LockoutEnd = null;
-        var identityResult = await _userManager.UpdateAsync(user);
+        var identityResult = await GetNewMediator().Send(new UnlockUser.Command
+        {
+            UserId = item.Id
+        });
 
         if (identityResult.Succeeded)
         {
@@ -373,8 +373,7 @@ public partial class Users
         }
         else
         {
-            Snackbar.Add($"{string.Join(",", identityResult.Errors.Select(x => x.Description).ToArray())}",
-                Severity.Error);
+            Snackbar.Add(identityResult.ErrorMessage, Severity.Error);
         }
     }
 
@@ -396,18 +395,13 @@ public partial class Users
     private async Task ChangeUserStatus(ApplicationUserDto item, UserStatus newStatus, DateTimeOffset? lockoutEnd,
         IdentityAuditNotification audit, string successMessage)
     {
-        var user = await _userManager.FindByIdAsync(item.Id) ??
-                   throw new NotFoundException($"Application user not found {item.Id}.");
-
-        user.Status = newStatus;
-        user.LockoutEnd = lockoutEnd;
-
-        if (newStatus == UserStatus.Active)
+        var identityResult = await GetNewMediator().Send(new SetUserStatus.Command
         {
-            user.EmailConfirmed = true;
-        }
-
-        var identityResult = await _userManager.UpdateAsync(user);
+            UserId = item.Id,
+            Status = newStatus,
+            LockoutEnd = lockoutEnd,
+            ConfirmEmail = newStatus == UserStatus.Active
+        });
 
         if (identityResult.Succeeded)
         {
@@ -417,8 +411,8 @@ public partial class Users
             var mediator = GetNewMediator();
             await mediator.Publish(audit);
 
-            // Drop any cached claim's so the status change takes effect immediately.
-            await Cache.RemoveAsync(ApplicationUserClaimsPrincipalFactory.GetCacheKey(user.Id));
+            // Drop any cached claims so the status change takes effect immediately.
+            await Cache.RemoveAsync(ApplicationUserClaimsPrincipalFactory.GetCacheKey(item.Id));
             await RefreshVisibleUsersAsync();
             await OnRefresh();
 
@@ -426,8 +420,7 @@ public partial class Users
         }
         else
         {
-            Snackbar.Add($"{string.Join(",", identityResult.Errors.Select(x => x.Description).ToArray())}",
-                Severity.Error);
+            Snackbar.Add(identityResult.ErrorMessage, Severity.Error);
         }
     }
 
