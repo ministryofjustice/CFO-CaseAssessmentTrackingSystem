@@ -1,7 +1,7 @@
-@using Cfo.Cats.Application.Common.Interfaces.Identity
+@using System.Globalization
 @using Cfo.Cats.Application.Features.Activities.Queries
+@using Cfo.Cats.Application.Features.Identity.Queries
 @inherits CatsComponent<GetActivityDecisionHistory.Entry[]>
-@inject IUserService UserService
 
 <MudText Typo="Typo.caption">Submission details come from queue creation; decision details come from the queue record's last update.</MudText>
 @if (Loading)
@@ -20,15 +20,15 @@ else if (Data is { Length: > 0 })
             <MudTimelineItem Size="Size.Small" Color="@OutcomeColor(entry.Outcome)" Elevation="0">
                 <MudPaper Outlined="true" Class="pa-3 activity-history-card">
                     <MudText Typo="Typo.subtitle2">@entry.Stage: @entry.Outcome</MudText>
-                    <MudText Typo="Typo.body1">@(UserService.GetDisplayName(entry.UserId) ?? entry.UserId ?? "User unavailable")</MudText>
-                    <MudText Typo="Typo.body1">@(entry.LastUpdated?.ToLocalTime().ToString("g") ?? "Date unavailable")</MudText>
+                    <MudText Typo="Typo.body1">@(GetDisplayName(entry.UserId) ?? entry.UserId ?? "User unavailable")</MudText>
+                    <MudText Typo="Typo.body1">@(entry.LastUpdated?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? "Date unavailable")</MudText>
                     @foreach (var note in entry.Notes)
                     {
                         <MudDivider Class="my-2" />
                         <MudText Typo="Typo.subtitle2">@note.Kind</MudText>
                         <MudText Typo="Typo.caption">
-                            @(UserService.GetDisplayName(note.UserId) ?? note.UserId ?? "User unavailable")
-                            &middot; @(note.Created?.ToLocalTime().ToString("g") ?? "Date unavailable")
+                            @(GetDisplayName(note.UserId) ?? note.UserId ?? "User unavailable")
+                            &middot; @(note.Created?.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) ?? "Date unavailable")
                         </MudText>
                         @if (!string.IsNullOrWhiteSpace(note.ReturnReason))
                         {
@@ -54,9 +54,22 @@ else
 @code {
     [Parameter, EditorRequired] public required Guid ActivityId { get; set; }
     [Parameter, EditorRequired] public required Guid DocumentId { get; set; }
+    private Dictionary<string, string> _users = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var usersResult = await Service.Send(new GetVisibleUserSummaries.Query(), CancellationToken);
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : [];
+        await base.OnInitializedAsync();
+    }
 
     protected override IQuery<Result<GetActivityDecisionHistory.Entry[]>> CreateQuery() =>
         new GetActivityDecisionHistory.Query { ActivityId = ActivityId, DocumentId = DocumentId };
+
+    private string? GetDisplayName(string? userId)
+        => !string.IsNullOrWhiteSpace(userId) && _users.TryGetValue(userId, out var name) ? name : null;
 
     private static Color OutcomeColor(string outcome) => outcome switch
     {
