@@ -119,6 +119,7 @@ public static class DependencyInjection
         services.AddSettings(configuration, environment)
             .AddDatabase(configuration)
             .AddServices(configuration)
+            .AddAuthenticationService(configuration, registerInteractiveServices: false)
             .AddFusionCacheService(configuration);
 
         // Localization services are required by FluentValidation validators in the Application layer
@@ -129,6 +130,7 @@ public static class DependencyInjection
         // IHttpContextAccessor is required by CurrentUserService (used by EF interceptors).
         // In a Worker context it returns null for all user properties, which is acceptable for background jobs.
         services.AddHttpContextAccessor();
+        services.AddScoped<INetworkIpProvider, NetworkIpProvider>();
 
         // Quartz always runs in the jobs Worker
         services.AddQuartzJobsAndTriggers(configuration);
@@ -152,6 +154,7 @@ public static class DependencyInjection
         services.AddSettings(configuration, environment)
             .AddDatabase(configuration)
             .AddServices(configuration)
+            .AddAuthenticationService(configuration, registerInteractiveServices: false)
             .AddFusionCacheService(configuration);
 
         // Localization services are required by FluentValidation validators in the Application layer
@@ -162,6 +165,7 @@ public static class DependencyInjection
         // IHttpContextAccessor is required by CurrentUserService (used by EF interceptors).
         // In a consumer context it returns null for all user properties, which is acceptable for background processing.
         services.AddHttpContextAccessor();
+        services.AddScoped<INetworkIpProvider, NetworkIpProvider>();
 
         // Register a minimal set of Identity services required by the message consumers.
         services.AddScoped<IHandleMessages, SyncParticipantCommandHandler>();
@@ -423,8 +427,8 @@ public static class DependencyInjection
 
         var options = configuration.GetAWSOptions();
 
-        string? accessKey = configuration.GetValue<string>("AWS:AccessKey");
-        string? secretKey = configuration.GetValue<string>("AWS:SecretKey");
+        var accessKey = configuration.GetValue<string>("AWS:AccessKey");
+        var secretKey = configuration.GetValue<string>("AWS:SecretKey");
 
         if (string.IsNullOrEmpty(accessKey) != string.IsNullOrEmpty(secretKey))
         {
@@ -559,8 +563,20 @@ public static class DependencyInjection
         return handler;
     }
 
-    private static IServiceCollection AddAuthenticationService(this IServiceCollection services, IConfiguration configuration)
+    private static IServiceCollection AddAuthenticationService(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        bool registerInteractiveServices = true)
     {
+        var dataProtectionBuilder = services.AddDataProtection();
+
+        if (registerInteractiveServices)
+        {
+            dataProtectionBuilder
+                .PersistKeysToDbContext<ApplicationDbContext>()
+                .SetApplicationName("Cats");
+        }
+
         services.Configure<AllowlistOptions>(configuration.GetSection(nameof(AllowlistOptions)));
 
         services
@@ -573,8 +589,11 @@ public static class DependencyInjection
             .AddDefaultTokenProviders();
 
         services.AddScoped<UserManager<ApplicationUser>, ApplicationUserManager>();
-        services.AddScoped<SignInManager<ApplicationUser>, CustomSigninManager>();
-        services.AddScoped<ISecurityStampValidator, SecurityStampValidator<ApplicationUser>>();
+        if (registerInteractiveServices)
+        {
+            services.AddScoped<SignInManager<ApplicationUser>, CustomSigninManager>();
+            services.AddScoped<ISecurityStampValidator, SecurityStampValidator<ApplicationUser>>();
+        }
 
         services.Configure<IdentityOptions>(options => {
             var identitySettings = configuration
@@ -606,30 +625,34 @@ public static class DependencyInjection
 
         services
             .AddScoped<IIdentityService, IdentityService>()
-            .AddAuthorizationCore(options => options.AddCatsPolicies())
-            .AddAuthentication(options => {
-                options.DefaultScheme = IdentityConstants.ApplicationScheme;
-                options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
-            })
-            .AddIdentityCookies(options => {});
+            .AddAuthorization(options => options.AddCatsPolicies());
 
-        services.AddDataProtection()
-            .PersistKeysToDbContext<ApplicationDbContext>()
-            .SetApplicationName("Cats");
+        if (registerInteractiveServices)
+        {
+            services
+                .AddAuthentication(options => {
+                    options.DefaultScheme = IdentityConstants.ApplicationScheme;
+                    options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
+                })
+                .AddIdentityCookies(options => {});
+        }
 
         services.AddSingleton<IPasswordService, PasswordService>();
 
-        CookieSecurePolicy policy = CookieSecurePolicy.SameAsRequest;
-        if(configuration["IdentitySettings:SecureCookies"] is not null && configuration["IdentitySettings:SecureCookies"]!.Equals("True", StringComparison.CurrentCultureIgnoreCase))
+        if (registerInteractiveServices)
         {
-            policy = CookieSecurePolicy.Always;
-        }        
+            var policy = CookieSecurePolicy.SameAsRequest;
+            if(configuration["IdentitySettings:SecureCookies"] is not null && configuration["IdentitySettings:SecureCookies"]!.Equals("True", StringComparison.CurrentCultureIgnoreCase))
+            {
+                policy = CookieSecurePolicy.Always;
+            }
 
-        services.ConfigureApplicationCookie(options => {
-            options.LoginPath = "/pages/authentication/login";
-            options.Cookie.SameSite = SameSiteMode.Strict;
-            options.Cookie.SecurePolicy = policy;
-        });
+            services.ConfigureApplicationCookie(options => {
+                options.LoginPath = "/pages/authentication/login";
+                options.Cookie.SameSite = SameSiteMode.Strict;
+                options.Cookie.SecurePolicy = policy;
+            });
+        }
 
         return services;
     }

@@ -13,6 +13,7 @@ public interface IIdentityService
     Task<ApplicationUserDto?> GetApplicationUserDto(string userName, CancellationToken cancellation = default);
     string GetUserName(string userId);
     Task<List<ApplicationUserDto>?> GetUsers(string? tenantId, CancellationToken cancellation = default);
+    Task<Result> ChangePasswordAsync(string userId, string currentPassword, string newPassword, CancellationToken cancellation = default);
     Task<Result> UnlockUserAsync(string userId, CancellationToken cancellation = default);
     Task<Result> SetUserStatusAsync(string userId, UserStatus status, DateTimeOffset? lockoutEnd, bool confirmEmail, CancellationToken cancellation = default);
     Task<Result> ResetPasswordAsync(string userId, string password, CancellationToken cancellation = default);
