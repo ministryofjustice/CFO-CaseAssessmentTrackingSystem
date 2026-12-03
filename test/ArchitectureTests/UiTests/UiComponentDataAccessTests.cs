@@ -1,5 +1,8 @@
 ﻿using System.Reflection;
 using Cfo.Cats.Application.Common.Interfaces;
+using Cfo.Cats.Application.Common.Interfaces.Identity;
+using Cfo.Cats.Application.Common.Interfaces.Locations;
+using Cfo.Cats.Application.Common.Interfaces.MultiTenant;
 using Cfo.Cats.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Components;
 using NUnit.Framework;
@@ -10,10 +13,18 @@ namespace Cfo.Cats.Domain.ArchitectureTests.UiTests;
 public class UiComponentDataAccessTests
 {
     private static readonly Assembly ServerUiAssembly = typeof(Server.UI.Components.CatsComponentBase).Assembly;
-    private static readonly Type[] BannedTypes = [typeof(IUnitOfWork), typeof(IApplicationDbContext), typeof(ApplicationDbContext)];
+    private static readonly Type[] BannedTypes =
+    [
+        typeof(IUnitOfWork),
+        typeof(IApplicationDbContext),
+        typeof(ApplicationDbContext),
+        typeof(IUserService),
+        typeof(ITenantService),
+        typeof(ILocationService)
+    ];
 
     [Test]
-    public void UiComponents_Should_Not_Depend_On_DbContext_Or_UnitOfWork()
+    public void UiComponents_Should_Not_Depend_On_Banned_Data_Access_Types()
     {
         var componentTypes = ServerUiAssembly.GetTypes()
             .Where(t => t.IsAbstract == false && typeof(ComponentBase).IsAssignableFrom(t))
