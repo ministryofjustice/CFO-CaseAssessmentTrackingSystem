@@ -2,7 +2,6 @@ using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Domain.Identity;
 using Cfo.Cats.Infrastructure.Constants;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.MyArea.Pages;
@@ -21,9 +20,13 @@ public partial class Profile
     protected override async Task OnInitializedAsync()
     {
         var state = await AuthState;
-
-        var user = state.User;
-        Model = user.GetUserProfileFromClaim();
+        var claimsProfile = state.User.GetUserProfileFromClaim();
+        var user = await Service.Users
+            .AsNoTracking()
+            .Include(x => x.UserRoles)
+            .ThenInclude(x => x.Role)
+            .FirstOrDefaultAsync(u => u.Id == claimsProfile.UserId);
+        Model = user is null ? claimsProfile : MapToUserProfile(user, claimsProfile);
 
         await base.OnInitializedAsync();
     }
@@ -36,13 +39,25 @@ public partial class Profile
             await _form!.ValidateAsync();
             if (_form.IsValid)
             {
-                //var state = await AuthState;
                 var user = await Service.Users.FirstOrDefaultAsync(u => u.Id == Model!.UserId);
+                if (user is null)
+                {
+                    Snackbar.Add("Unable to load current user.", Severity.Error);
+                    return;
+                }
+
                 user!.PhoneNumber = Model!.PhoneNumber;
                 user.DisplayName = Model.DisplayName;
                 user.ProfilePictureDataUrl = Model.ProfilePictureDataUrl;
-                await Service.UpdateAsync(user);
-                Snackbar.Add($"{ConstantString.UpdateSuccess}", Severity.Info);
+                var result = await Service.UpdateAsync(user);
+                if (result.Succeeded)
+                {
+                    Snackbar.Add($"{ConstantString.UpdateSuccess}", Severity.Info);
+                }
+                else
+                {
+                    Snackbar.Add($"{string.Join(",", result.Errors.Select(x => x.Description))}", Severity.Error);
+                }
             }
         }
         finally
@@ -51,5 +66,24 @@ public partial class Profile
         }
     }
 
-    
+    private static UserProfile MapToUserProfile(ApplicationUser user, UserProfile fallback)
+        => new()
+        {
+            UserId = user.Id,
+            UserName = user.UserName ?? fallback.UserName,
+            Email = user.Email ?? fallback.Email,
+            DisplayName = user.DisplayName,
+            PhoneNumber = user.PhoneNumber,
+            ProfilePictureDataUrl = user.ProfilePictureDataUrl,
+            SuperiorId = user.SuperiorId,
+            SuperiorName = user.Superior?.DisplayName ?? fallback.SuperiorName,
+            TenantId = user.TenantId,
+            TenantName = user.Tenant?.Name ?? fallback.TenantName,
+            AssignedRoles = user.UserRoles.Select(x => x.Role.Name).Where(x => x is not null).Select(x => x!).ToArray(),
+            DefaultRole = user.UserRoles.Select(x => x.Role.Name).FirstOrDefault(x => x is not null),
+            Contracts = fallback.Contracts,
+            Provider = fallback.Provider,
+            Status = user.Status,
+            IsInternalUser = fallback.IsInternalUser
+        };
 }
