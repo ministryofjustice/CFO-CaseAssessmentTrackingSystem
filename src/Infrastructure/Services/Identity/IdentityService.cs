@@ -2,6 +2,7 @@
 using AutoMapper.QueryableExtensions;
 using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Features.Identity.DTOs;
+using Cfo.Cats.Domain.Common.Enums;
 using Cfo.Cats.Domain.Identity;
 using Cfo.Cats.Infrastructure.Extensions;
 using Microsoft.AspNetCore.Authorization;
@@ -129,6 +130,72 @@ public class IdentityService : IIdentityService
             };
         var result = await _fusionCache.GetOrSetAsync(key, _=>getUsersByTenantId(tenantId, cancellation), RefreshInterval, token: cancellation);
         return result;
+    }
+
+    public async Task<Result> UnlockUserAsync(string userId, CancellationToken cancellation = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return Result.Failure(_localizer["User Not Found."]);
+        }
+
+        user.LockoutEnd = null;
+        var result = await _userManager.UpdateAsync(user);
+        _userService.Refresh();
+        return result.ToApplicationResult();
+    }
+
+    public async Task<Result> SetUserStatusAsync(
+        string userId,
+        UserStatus status,
+        DateTimeOffset? lockoutEnd,
+        bool confirmEmail,
+        CancellationToken cancellation = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return Result.Failure(_localizer["User Not Found."]);
+        }
+
+        user.Status = status;
+        user.LockoutEnd = lockoutEnd;
+
+        if (confirmEmail)
+        {
+            user.EmailConfirmed = true;
+        }
+
+        var result = await _userManager.UpdateAsync(user);
+        _userService.Refresh();
+        return result.ToApplicationResult();
+    }
+
+    public async Task<Result> ResetPasswordAsync(string userId, string password, CancellationToken cancellation = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return Result.Failure(_localizer["User Not Found."]);
+        }
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var identityResult = await _userManager.ResetPasswordAsync(user, token, password);
+        if (identityResult.Succeeded is false)
+        {
+            return identityResult.ToApplicationResult();
+        }
+
+        if (user.EmailConfirmed is false)
+        {
+            user.EmailConfirmed = true;
+        }
+
+        user.RequiresPasswordReset = true;
+        var updateResult = await _userManager.UpdateAsync(user);
+        _userService.Refresh();
+        return updateResult.ToApplicationResult();
     }
 
     public void RemoveApplicationUserCache(string userName) => _fusionCache.Remove(GetApplicationUserCacheKey(userName));

@@ -1,5 +1,5 @@
-using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Identity.Commands;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components.Users;
 
@@ -25,27 +25,19 @@ public partial class ResetPasswordDialog
                 return;
             }
 
-            var user = await UserManager.FindByIdAsync(Model.UserId!) ??
-                       throw new NotFoundException($"Application user not found {Model.UserId}.");
-            var token = await UserManager.GeneratePasswordResetTokenAsync(user);
-            var identityResult = await UserManager.ResetPasswordAsync(user, token, Model.Password!);
+            var identityResult = await GetNewMediator().Send(new ResetUserPassword.Command
+            {
+                UserId = Model.UserId!,
+                Password = Model.Password!
+            });
 
             if (identityResult.Succeeded)
             {
-                if (user.EmailConfirmed is false)
-                {
-                    user.EmailConfirmed = true;
-                }
-
-                user.RequiresPasswordReset = true;
-                await UserManager.UpdateAsync(user);
-                
                 _passwordReset = true;
             }
             else
             {
-                Snackbar.Add($"{string.Join(",", identityResult.Errors.Select(x => x.Description).ToArray())}",
-                    Severity.Error);
+                Snackbar.Add(identityResult.ErrorMessage, Severity.Error);
             }
         }
         finally
