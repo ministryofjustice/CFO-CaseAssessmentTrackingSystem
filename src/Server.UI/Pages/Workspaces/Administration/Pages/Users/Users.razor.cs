@@ -278,70 +278,43 @@ public partial class Users
 
     private async Task ProcessUserCreation(ApplicationUserDto model)
     {
-        var applicationUser = Mapper.Map<ApplicationUser>(model);
-        applicationUser.EmailConfirmed = true;
-        applicationUser.Status = UserStatus.PendingActivation;
-        applicationUser.TwoFactorEnabled = true;
-        applicationUser.PhoneNumberConfirmed = string.IsNullOrWhiteSpace(applicationUser.PhoneNumber) == false;
-
-        var identityResult = await _userManager.CreateAsync(applicationUser);
-        if (!identityResult.Succeeded)
+        var result = await GetNewMediator().Send(new CreateUser.Command
         {
-            Snackbar.Add($"{string.Join(",", identityResult.Errors.Select(x => x.Description).ToArray())}",
-                Severity.Error);
+            User = model
+        });
+
+        if (result.Succeeded is false)
+        {
+            Snackbar.Add(result.ErrorMessage, Severity.Error);
             return;
         }
 
         Snackbar.Add($"{L["New user created successfully."]}", Severity.Info);
-        await AssignRolesToUser(applicationUser, model.AssignedRoles);
 
         Logger.LogInformation("Create a user succeeded. Username: {@UserName:l}, UserId: {@UserId}",
-            applicationUser.UserName, applicationUser.Id);
+            model.UserName, result.Data);
         await RefreshVisibleUsersAsync();
         await OnRefresh();
     }
 
     private async Task ProcessUserUpdate(ApplicationUserDto model)
     {
-        var user = await _userManager.FindByIdAsync(model.Id) ??
-                   throw new NotFoundException($"The application user [{model.Id}] was not found.");
-
-        Mapper.Map(model, user);
-
-        user.PhoneNumberConfirmed = string.IsNullOrWhiteSpace(user.PhoneNumber) == false;
-
-        var identityResult = await _userManager.UpdateAsync(user);
-        if (identityResult.Succeeded)
+        var result = await GetNewMediator().Send(new UpdateUser.Command
         {
-            var roles = await _userManager.GetRolesAsync(user);
-            if (roles.Count > 0)
-            {
-                await _userManager.RemoveFromRolesAsync(user, roles);
-            }
+            User = model
+        });
 
-            if (model.AssignedRoles.Length > 0)
-            {
-                await _userManager.AddToRolesAsync(user, model.AssignedRoles);
-            }
-
+        if (result.Succeeded)
+        {
             Snackbar.Add($"{L["The user updated successfully."]}", Severity.Info);
             await RefreshVisibleUsersAsync();
             await OnRefresh();
 
-            await Cache.RemoveAsync(ApplicationUserClaimsPrincipalFactory.GetCacheKey(user.Id));
+            await Cache.RemoveAsync(ApplicationUserClaimsPrincipalFactory.GetCacheKey(model.Id));
         }
         else
         {
-            Snackbar.Add($"{string.Join(",", identityResult.Errors.Select(x => x.Description).ToArray())}",
-                Severity.Error);
-        }
-    }
-
-    private async Task AssignRolesToUser(ApplicationUser user, string[]? roles)
-    {
-        if (roles is not null && roles.Length > 0)
-        {
-            await _userManager.AddToRolesAsync(user, roles);
+            Snackbar.Add(result.ErrorMessage, Severity.Error);
         }
     }
 

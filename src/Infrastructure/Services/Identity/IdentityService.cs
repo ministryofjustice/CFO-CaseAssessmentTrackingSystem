@@ -132,6 +132,73 @@ public class IdentityService : IIdentityService
         return result;
     }
 
+    public async Task<Result<string>> CreateUserAsync(ApplicationUserDto userDto, CancellationToken cancellation = default)
+    {
+        var applicationUser = _mapper.Map<ApplicationUser>(userDto);
+        applicationUser.EmailConfirmed = true;
+        applicationUser.Status = UserStatus.PendingActivation;
+        applicationUser.TwoFactorEnabled = true;
+        applicationUser.PhoneNumberConfirmed = string.IsNullOrWhiteSpace(applicationUser.PhoneNumber) == false;
+
+        var identityResult = await _userManager.CreateAsync(applicationUser);
+        if (identityResult.Succeeded is false)
+        {
+            return Result<string>.Failure(identityResult.Errors.Select(x => x.Description).ToArray());
+        }
+
+        if (userDto.AssignedRoles.Length > 0)
+        {
+            var roleResult = await _userManager.AddToRolesAsync(applicationUser, userDto.AssignedRoles);
+            if (roleResult.Succeeded is false)
+            {
+                return Result<string>.Failure(roleResult.Errors.Select(x => x.Description).ToArray());
+            }
+        }
+
+        _userService.Refresh();
+        return Result<string>.Success(applicationUser.Id);
+    }
+
+    public async Task<Result> UpdateUserAsync(ApplicationUserDto userDto, CancellationToken cancellation = default)
+    {
+        var user = await _userManager.FindByIdAsync(userDto.Id);
+        if (user is null)
+        {
+            return Result.Failure(_localizer["User Not Found."]);
+        }
+
+        _mapper.Map(userDto, user);
+        user.PhoneNumberConfirmed = string.IsNullOrWhiteSpace(user.PhoneNumber) == false;
+
+        var identityResult = await _userManager.UpdateAsync(user);
+        if (identityResult.Succeeded is false)
+        {
+            return identityResult.ToApplicationResult();
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+        if (roles.Count > 0)
+        {
+            var removeResult = await _userManager.RemoveFromRolesAsync(user, roles);
+            if (removeResult.Succeeded is false)
+            {
+                return removeResult.ToApplicationResult();
+            }
+        }
+
+        if (userDto.AssignedRoles.Length > 0)
+        {
+            var addResult = await _userManager.AddToRolesAsync(user, userDto.AssignedRoles);
+            if (addResult.Succeeded is false)
+            {
+                return addResult.ToApplicationResult();
+            }
+        }
+
+        _userService.Refresh();
+        return Result.Success();
+    }
+
     public async Task<Result> ChangePasswordAsync(string userId, string currentPassword, string newPassword, CancellationToken cancellation = default)
     {
         var user = await _userManager.FindByIdAsync(userId);
