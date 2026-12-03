@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using System.Security.Claims;
 using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Common.Security;
@@ -143,38 +142,34 @@ public partial class Users
 
     private bool IsOnline(string username) => _onlineUsers.Contains(username);
 
-    private Expression<Func<ApplicationUser, bool>> CreateSearchPredicate() =>
-        x =>
-            (x.UserName!.Contains(_searchString) || x.Email!.Contains(_searchString) ||
-             x.DisplayName!.Contains(_searchString) || x.PhoneNumber!.Contains(_searchString))
-            && (_searchRole == null ||
-                (_searchRole != null && x.UserRoles.Any(userRole => userRole.Role.Name == _searchRole)))
-            && (_selectedTenantId == null || (_selectedTenantId != null && x.TenantId == _selectedTenantId))
-            && (_selectedStatus == null || x.Status == _selectedStatus);
-
     private async Task LoadUsersAsync()
     {
         try
         {
             _loading = true;
 
-            var query = _userManager.Users.Where(CreateSearchPredicate());
-            var filteredQuery = query.Where(x => x.TenantId!.StartsWith(_currentUser!.TenantId!));
-            
-            var items = await filteredQuery
-                .Include(x => x.UserRoles)
-                .Include(x => x.Superior)
-                .OrderBy(x => x.Email)
-                .Skip((_currentPage - 1) * _defaultPageSize)
-                .Take(_defaultPageSize)
-                .ProjectTo<ApplicationUserDto>(Mapper.ConfigurationProvider)
-                .ToListAsync();
-            
-            var total = await filteredQuery.CountAsync();
-            
-            _totalPages = (int)Math.Ceiling(total / (double)_defaultPageSize);
-            _totalItems = total;
-            _pagedUsers = items;
+            var result = await GetNewMediator().Send(new GetUsersForAdministration.Query
+            {
+                SearchString = _searchString,
+                TenantId = _selectedTenantId,
+                RoleName = _searchRole,
+                Status = _selectedStatus,
+                PageNumber = _currentPage,
+                PageSize = _defaultPageSize
+            });
+
+            if (result is { Succeeded: true, Data: not null })
+            {
+                _totalPages = result.Data.TotalPages;
+                _totalItems = result.Data.TotalItems;
+                _pagedUsers = result.Data.Items.ToList();
+            }
+            else
+            {
+                _totalPages = 0;
+                _totalItems = 0;
+                _pagedUsers = [];
+            }
         }
         finally
         {
