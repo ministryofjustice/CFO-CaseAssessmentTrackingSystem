@@ -1,17 +1,15 @@
-﻿@using Cfo.Cats.Application.Common.Interfaces.Identity
+﻿@using Cfo.Cats.Application.Features.Identity.Queries
 @using Cfo.Cats.Application.Features.PathwayPlans.DTOs
 
 @inherits CatsComponentBase
 
-@inject IUserService UserService
-
 <MudDialog>
     <DialogContent>
-        <MudText Class="mb-4">Added on @Model.Created.ToLocalTime() by @UserService.GetDisplayName(Model.CreatedBy)</MudText>
+        <MudText Class="mb-4">Added on @Model.Created.ToLocalTime() by @GetDisplayName(Model.CreatedBy)</MudText>
 
         @if (Model.IsCompleted)
         {
-            <MudText>Marked as <b>@Model.CompletedStatus!.Name</b> on @Model.Completed!.Value.ToLocalTime() by @UserService.GetDisplayName(Model.CompletedBy!)</MudText>
+            <MudText>Marked as <b>@Model.CompletedStatus!.Name</b> on @Model.Completed!.Value.ToLocalTime() by @GetDisplayName(Model.CompletedBy)</MudText>
             <MudTextField Value="Model.Justification"
                           Label="@Model.GetMemberDescription(x => x.Justification)"
                           For="@(() => Model.Justification)"
@@ -21,15 +19,28 @@
         }
     </DialogContent>
     <DialogActions>
-        <MudLoadingButton StartIcon="@Icons.Material.Filled.CheckCircle" Variant="Variant.Filled" Color="Color.Secondary" OnClick="Cancel">@ConstantString.Ok</MudLoadingButton>
+        <MudLoadingButton StartIcon="@Icons.Material.Filled.CheckCircle" Variant="Variant.Filled" Color="Color.Secondary" OnClick="@Cancel">@ConstantString.Ok</MudLoadingButton>
     </DialogActions>
 </MudDialog>
 
 @code {
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
 
     [Parameter, EditorRequired]
     public required ObjectiveTaskDto Model { get; set; }
+
+    private IDictionary<string, string> _users = new Dictionary<string, string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var usersResult = await GetNewMediator().Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
+    }
+
+    private string GetDisplayName(string? userId)
+        => !string.IsNullOrWhiteSpace(userId) && _users.TryGetValue(userId, out var name) ? name : "Unknown";
 
     private void Cancel()
     {

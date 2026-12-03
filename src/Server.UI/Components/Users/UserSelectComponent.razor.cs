@@ -1,6 +1,6 @@
 using Cfo.Cats.Application.Features.Identity.DTOs;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Domain.Common.Enums;
-using MudBlazor.State;
 
 namespace Cfo.Cats.Server.UI.Components.Users;
 
@@ -22,14 +22,23 @@ public partial class UserSelectComponent
     [Parameter] public bool ShowAllOption { get; set; }
     [Parameter] public string AllOptionLabel { get; set; } = "All Users";
 
+    [Inject] private IMediator Mediator { get; set; } = null!;
+
     private ApplicationUserDto[] _users = [];
 
     private readonly ApplicationUserDto _allUsersOption = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnParametersSetAsync()
     {
-        var users = UserService.DataSource
-            .Where(d => d.TenantId!.StartsWith(TenantId));
+        var usersResult = await Mediator.Send(new GetVisibleUsers.Query());
+        var users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.AsEnumerable()
+            : [];
+
+        if (string.IsNullOrWhiteSpace(TenantId) == false)
+        {
+            users = users.Where(d => d.TenantId?.StartsWith(TenantId) == true);
+        }
         
         if (ActiveOnly)
         {
@@ -41,7 +50,7 @@ public partial class UserSelectComponent
             users = users.Where(Filter);
         }
 
-        var filtered = users.OrderBy(u => u.DisplayName).ToArray();
+        var filtered = users.OrderBy(u => u.DisplayName, StringComparer.CurrentCulture).ToArray();
 
         if (ShowAllOption)
         {

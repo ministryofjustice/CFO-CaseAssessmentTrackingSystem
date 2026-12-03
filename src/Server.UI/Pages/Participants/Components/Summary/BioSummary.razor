@@ -28,7 +28,7 @@
                     </DataListItem>
                     <DataListItem Label="Created By">
                         <MudText>
-                            @(UserService.GetDisplayName(_bio.BioCreator) ?? "Unknown")
+                            @GetDisplayName(_bio.BioCreator)
                         </MudText>
                     </DataListItem>
                     <DataListItem Label="Status">
