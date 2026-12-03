@@ -132,6 +132,19 @@ public class IdentityService : IIdentityService
         return result;
     }
 
+    public async Task<Result> ChangePasswordAsync(string userId, string currentPassword, string newPassword, CancellationToken cancellation = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return Result.Failure(_localizer["User Not Found."]);
+        }
+
+        var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+        _userService.Refresh();
+        return result.ToApplicationResult();
+    }
+
     public async Task<Result> UnlockUserAsync(string userId, CancellationToken cancellation = default)
     {
         var user = await _userManager.FindByIdAsync(userId);
