@@ -1,9 +1,45 @@
 @using Cfo.Cats.Server.UI.Components.Documents
+@using Cfo.Cats.Application.SecurityConstants
 @inherits CatsComponentBase
 
 <MudDialog Style="height: 100%">
     <DialogContent>
-        <DocumentDisplayComponent DocumentId="DocumentId" />
+        <AuthorizeView Policy="@SecurityPolicies.AuthorizedUser">
+            <Authorized>
+                <MudGrid Style="height: 100%;">
+                    <MudItem xs="12" md="4" Style="max-height: 75vh; overflow-y: auto;">
+                        <MudExpansionPanels MultiExpansion="false">
+                            <MudExpansionPanel Expanded="true">
+                                <TitleContent>
+                                    <MudText Typo="Typo.h3">Activity details</MudText>
+                                </TitleContent>
+                                <ChildContent>
+                                    <ActivityTemplateDetails ActivityId="ActivityId" DocumentId="DocumentId" />
+                                </ChildContent>
+                            </MudExpansionPanel>
+                            <AuthorizeView Policy="@SecurityPolicies.ServiceDeskManagement" Context="managementContext">
+                                <Authorized>
+                                    <MudExpansionPanel>
+                                        <TitleContent>
+                                            <MudText Typo="Typo.h3">Submission and QA history</MudText>
+                                        </TitleContent>
+                                        <ChildContent>
+                                            <ActivityDecisionHistory ActivityId="ActivityId" DocumentId="DocumentId" />
+                                        </ChildContent>
+                                    </MudExpansionPanel>
+                                </Authorized>
+                            </AuthorizeView>
+                        </MudExpansionPanels>
+                    </MudItem>
+                    <MudItem xs="12" md="8" Style="height: 75vh;">
+                        <DocumentDisplayComponent DocumentId="DocumentId" />
+                    </MudItem>
+                </MudGrid>
+            </Authorized>
+            <NotAuthorized>
+                <DocumentDisplayComponent DocumentId="DocumentId" />
+            </NotAuthorized>
+        </AuthorizeView>
     </DialogContent>
     <DialogActions>
         <MudButton StartIcon="@Icons.Material.Filled.Close" Variant="Variant.Filled" Color="Color.Secondary" OnClick="@Dialog.Cancel">@ConstantString.Close</MudButton>
@@ -16,4 +52,7 @@
 
     [Parameter, EditorRequired]
     public required Guid DocumentId { get; set; }
+
+    [Parameter, EditorRequired]
+    public required Guid ActivityId { get; set; }
 }

@@ -46,7 +46,7 @@ public partial class EducationPayments
                 },
                 Export = new ExportOptions
                 {
-                    Csv = new ExportCSV { Filename = "EducationPayments-Chart"  },
+                    Csv = new ExportCSV { Filename = "EducationPayments-Chart" },
                     Png = new ExportPng { Filename = "EducationPayments-Chart" },
                     Svg = new ExportSvg { Filename = "EducationPayments-Chart" }
                 }

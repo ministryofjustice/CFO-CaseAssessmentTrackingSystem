@@ -16,11 +16,19 @@ public static class GetEducationPayments
         public string? ContractId { get; set; }
     }
 
-    public class Handler(IUnitOfWork unitOfWork, ITargetsProvider targetsProvider) : IQueryHandler<Query, Result<EducationPaymentsDto>>
+    // Background exports pass no current user and do not need template identifiers.
+    public class Handler(IUnitOfWork unitOfWork, ITargetsProvider targetsProvider, ICurrentUserService? currentUser) : IQueryHandler<Query, Result<EducationPaymentsDto>>
     {
         public async Task<Result<EducationPaymentsDto>> Handle(Query request, CancellationToken cancellationToken)
         {
             EducationPaymentsDto result = new();
+            if (currentUser is not null && string.IsNullOrEmpty(currentUser.TenantId))
+            {
+                return Result<EducationPaymentsDto>.Failure("Unable to determine your tenant.");
+            }
+
+            var templateTenantId = currentUser?.TenantId;
+            var archivedStatus = EnrolmentStatus.ArchivedStatus;
 
             var query = from ep in unitOfWork.DbContext.EducationPayments
                         join dd in unitOfWork.DbContext.DateDimensions on ep.PaymentPeriod equals dd.TheDate
@@ -33,6 +41,11 @@ public static class GetEducationPayments
                         select new
                         {
                             ep.ActivityInput,
+                            ep.ActivityId,
+                            DocumentId = !string.IsNullOrEmpty(templateTenantId)
+                                && a.TenantId.StartsWith(templateTenantId)
+                                && a.Participant != null && a.Participant.EnrolmentStatus != archivedStatus
+                                && a.DocumentId != Guid.Empty ? (Guid?)a.DocumentId : null,
                             a.CommencedOn,
                             ep.ActivityApproved,
                             ep.ParticipantId,
@@ -70,6 +83,8 @@ public static class GetEducationPayments
                 .Select(x => new EducationPaymentDto
                 {
                     CreatedOn = x.ActivityInput,
+                    ActivityId = x.ActivityId,
+                    DocumentId = x.DocumentId,
                     CommencedOn = x.CommencedOn,
                     ActivityApproved = x.ActivityApproved,
                     ParticipantId = x.ParticipantId,

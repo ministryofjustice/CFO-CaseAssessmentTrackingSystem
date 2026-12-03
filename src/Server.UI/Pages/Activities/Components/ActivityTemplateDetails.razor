@@ -1,0 +1,66 @@
+@using Cfo.Cats.Application.Features.Activities.DTOs
+@using Cfo.Cats.Application.Features.Activities.Queries
+@inherits CatsComponent<ActivityQaDetailsDto>
+
+<div class="activity-details">
+@if (Loading)
+{
+    <MudLoading Text="Loading activity details" />
+}
+else if (ErrorMessage is not null)
+{
+    <MudAlert Severity="Severity.Error">@ErrorMessage</MudAlert>
+}
+else if (Data is { } activity)
+{
+    <MudText Typo="Typo.caption">Current information recorded in CATS</MudText>
+    <MudSimpleTable Dense="true" Class="activity-details-table">
+        <tbody>
+            <tr><th>Template</th><td class="activity-details-value">@Value(activity.DocumentTitle)</td></tr>
+            <tr><th>Activity</th><td>@activity.Definition.Name</td></tr>
+            <tr><th>Location</th><td>@activity.Location?.Name</td></tr>
+            <tr><th>Date activity took place</th><td>@FormatDate(activity.CommencedOn)</td></tr>
+            <tr><th>Additional information</th><td class="activity-details-value">@Value(activity.AdditionalInformation)</td></tr>
+            @if (activity.Definition.Classification == ClassificationType.EducationAndTraining && activity.EducationTrainingTemplate is { } education)
+            {
+                <tr><th>Course title</th><td class="activity-details-value">@Value(education.CourseTitle)</td></tr>
+                <tr><th>Course hyperlink</th><td class="activity-details-value">@Value(education.CourseUrl)</td></tr>
+                <tr><th>Course level</th><td>@Value(education.CourseLevel)</td></tr>
+                <tr><th>Course commenced date</th><td>@FormatDate(education.CourseCommencedOn)</td></tr>
+                <tr><th>Course completed date</th><td>@FormatDate(education.CourseCompletedOn)</td></tr>
+                <tr><th>Passed</th><td>@Value(education.CourseCompletionStatus?.Name)</td></tr>
+            }
+            else if (activity.Definition.Classification == ClassificationType.Employment && activity.EmploymentTemplate is { } employment)
+            {
+                <tr><th>Employment type</th><td>@Value(employment.EmploymentType)</td></tr>
+                <tr><th>Company name</th><td class="activity-details-value">@Value(employment.EmployerName)</td></tr>
+                <tr><th>Sector</th><td>@Value(employment.Sector)</td></tr>
+                <tr><th>Job title</th><td class="activity-details-value">@Value(employment.JobTitle)</td></tr>
+                <tr><th>Salary</th><td>@(employment.Salary?.ToString() ?? "Not provided")</td></tr>
+                <tr><th>Salary frequency</th><td>@Value(employment.SalaryFrequency)</td></tr>
+                <tr><th>Start date of employment</th><td>@FormatDate(employment.EmploymentCommenced)</td></tr>
+            }
+            else if (activity.Definition.Classification == ClassificationType.ISWActivity && activity.ISWTemplate is { } isw)
+            {
+                <tr><th>Wraparound start date</th><td>@FormatDate(isw.WraparoundSupportStartedOn)</td></tr>
+                <tr><th>Baseline achieved date</th><td>@FormatDate(isw.BaselineAchievedOn)</td></tr>
+                <tr><th>Hours pre-intervention</th><td>@isw.HoursPerformedPre</td></tr>
+                <tr><th>Hours during intervention</th><td>@isw.HoursPerformedDuring</td></tr>
+                <tr><th>Hours post-intervention</th><td>@isw.HoursPerformedPost</td></tr>
+                <tr><th>Total intervention hours</th><td>@isw.TotalHoursInterventionDescription</td></tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+}
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required Guid ActivityId { get; set; }
+    [Parameter, EditorRequired] public required Guid DocumentId { get; set; }
+
+    protected override IQuery<Result<ActivityQaDetailsDto>> CreateQuery() =>
+        new GetActivityTemplateDetails.Query { ActivityId = ActivityId, DocumentId = DocumentId };
+
+    private static string Value(string? value) => string.IsNullOrWhiteSpace(value) ? "Not provided" : value;
+    private static string FormatDate(DateTime? date) => date?.ToShortDateString() ?? "Not provided";
+}

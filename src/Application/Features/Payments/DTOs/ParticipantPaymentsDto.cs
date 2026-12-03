@@ -7,6 +7,8 @@ public class ParticipantPaymentsDto
 
 public class ParticipantPaymentDto
 {
+    public Guid? ActivityId { get; set; }
+    public Guid? DocumentId { get; set; }
     public required string PaymentType { get; set; }
     public string Description { get; set; } = "";
     public DateTime? PaymentPeriod { get; set; }

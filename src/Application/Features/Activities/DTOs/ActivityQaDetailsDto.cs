@@ -11,12 +11,9 @@ public class ActivityQaDetailsDto
 
     public required Guid TaskId { get; set; }
     public required DateTime Created { get; set; }
-    public required ActivityStatus Status { get; set; }     
-    
+    public required ActivityStatus Status { get; set; }
     public required string ParticipantId { get; set; }
-    
     public Participant? Participant { get; set; }
-    
     [Description("Location")]
     public LocationDto? Location { get; set; }
 
@@ -36,6 +33,8 @@ public class ActivityQaDetailsDto
     [Description("Upload Template")]
     public Document? Document { get; set; }
 
+    public string? DocumentTitle { get; set; }
+
     private class Mapping : Profile
     {
         public Mapping()
@@ -49,6 +48,7 @@ public class ActivityQaDetailsDto
             CreateMap<Activity, ActivityQaDetailsDto>()
                 .ForMember(dest => dest.Location, opt => opt.MapFrom(src => src.TookPlaceAtLocation))
                 .ForMember(dest => dest.ActivityId, opt => opt.MapFrom(src => src.Id))
+                .ForMember(dest => dest.DocumentTitle, opt => opt.Ignore())
                 .ForPath(dest => dest.EmploymentTemplate, opt => opt.MapFrom(src => src as EmploymentActivity))
                 .ForPath(dest => dest.EducationTrainingTemplate, opt => opt.MapFrom(src => src as EducationTrainingActivity))
                 .ForPath(dest => dest.ISWTemplate, opt => opt.MapFrom(src => src as ISWActivity))

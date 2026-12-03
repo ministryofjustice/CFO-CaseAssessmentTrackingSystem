@@ -1,0 +1,17 @@
+.activity-details ::deep .activity-details-value {
+    overflow-wrap: anywhere;
+}
+
+.activity-details ::deep .activity-details-table tbody tr th {
+    font-weight: 700 !important;
+    text-align: left;
+}
+
+.activity-details ::deep .activity-details-table tbody tr td {
+    font-weight: 400 !important;
+}
+
+.activity-details ::deep .activity-details-table table tbody tr > th,
+.activity-details ::deep .activity-details-table table tbody tr > td {
+    border-bottom-color: var(--mud-palette-divider);
+}

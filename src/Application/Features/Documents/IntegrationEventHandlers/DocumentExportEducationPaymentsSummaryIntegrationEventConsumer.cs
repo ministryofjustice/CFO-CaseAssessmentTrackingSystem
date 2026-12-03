@@ -38,7 +38,7 @@ public class DocumentExportEducationPaymentsSummaryIntegrationEventConsumer(
                 ?? throw new Exception();
 
             // Hack: call handler directly (skips Authorization pipeline, as we're outside of the HttpContext).
-            var data = await new GetEducationPayments.Handler(unitOfWork, targetsProvider).Handle(request!, CancellationToken.None);
+            var data = await new GetEducationPayments.Handler(unitOfWork, targetsProvider, null).Handle(request!, CancellationToken.None);
 
             if (data is not { Succeeded: true })
             {

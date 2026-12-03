@@ -1,6 +1,7 @@
 using Cfo.Cats.Application.Common.Interfaces.Contracts;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Common.Validators;
+using Cfo.Cats.Application.Features.Activities.Queries;
 using Cfo.Cats.Application.Features.Payments.DTOs;
 using Cfo.Cats.Application.SecurityConstants;
 
@@ -39,6 +40,7 @@ public static class GetParticipantPayments
             var participantId = request.ParticipantId;
             var includeNonPayable = request.IncludeNonPayable;
             var items = new List<ParticipantPaymentDto>();
+            var templates = ActivityTemplateAccess.VisibleTemplates(db, currentUserService.TenantId);
 
             items.AddRange(await (
                 from p in db.EnrolmentPayments
@@ -121,6 +123,8 @@ public static class GetParticipantPayments
                 select new ParticipantPaymentDto
                 {
                     PaymentType = "Activity",
+                    ActivityId = a.Id,
+                    DocumentId = templates.Where(t => t.ActivityId == a.Id).Select(t => t.DocumentId).FirstOrDefault(),
                     Description = p.ActivityType + " - " + p.ActivityCategory,
                     PaymentPeriod = p.PaymentPeriod,
                     Date = p.CommencedDate,
@@ -145,6 +149,8 @@ public static class GetParticipantPayments
                 select new ParticipantPaymentDto
                 {
                     PaymentType = "Education & Training",
+                    ActivityId = a.Id,
+                    DocumentId = templates.Where(t => t.ActivityId == a.Id).Select(t => t.DocumentId).FirstOrDefault(),
                     Description = p.CourseTitle + " (" + p.CourseLevel + ")",
                     PaymentPeriod = p.PaymentPeriod,
                     Date = p.CommencedDate,
@@ -169,6 +175,8 @@ public static class GetParticipantPayments
                 select new ParticipantPaymentDto
                 {
                     PaymentType = "Employment",
+                    ActivityId = a.Id,
+                    DocumentId = templates.Where(t => t.ActivityId == a.Id).Select(t => t.DocumentId).FirstOrDefault(),
                     PaymentPeriod = p.PaymentPeriod,
                     Date = p.CommencedDate,
                     Contract = c.Description,

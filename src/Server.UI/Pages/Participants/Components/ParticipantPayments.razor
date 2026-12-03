@@ -49,6 +49,19 @@
                         </CellTemplate>
                     </TemplateColumn>
                     <PropertyColumn Property="x => x.IneligibilityReason" Title="Reason" />
+                    <TemplateColumn Title="Template" Sortable="false">
+                        <CellTemplate>
+                            @if (context.Item.ActivityId is { } activityId && context.Item.DocumentId is { } documentId)
+                            {
+                                <MudTooltip Text="@ConstantString.ViewTemplate">
+                                    <MudIconButton Icon="@Icons.Material.Filled.DocumentScanner"
+                                                   Color="Color.Secondary" Size="Size.Small"
+                                                   aria-label="@ConstantString.ViewTemplate"
+                                                   OnClick="@(() => ViewTemplate(activityId, documentId, context.Item.Description))" />
+                                </MudTooltip>
+                            }
+                        </CellTemplate>
+                    </TemplateColumn>
                 </Columns>
                 <PagerContent>
                     <MudDataGridPager T="ParticipantPaymentDto" />

@@ -10,6 +10,8 @@ public class ActivityPaymentsDto
 
 public class ActivityPaymentDto
 {
+    public Guid? ActivityId { get; set; }
+    public Guid? DocumentId { get; set; }
     public DateTime CreatedOn { get; set; }
     public DateTime CommencedOn { get; set; }
     public DateTime ActivityApproved { get; set; }
