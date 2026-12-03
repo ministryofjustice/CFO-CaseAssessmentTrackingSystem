@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Identity.DTOs;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Features.Identity.Notifications.IdentityEvents;
 using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Application.SecurityConstants;
@@ -37,6 +38,7 @@ public partial class Users
     private readonly List<PermissionModel> _permissions = new();
     private readonly IList<Claim> _assignedClaims = null!;
     private List<ApplicationUserDto> _pagedUsers = new();
+    private Dictionary<string, string> _userDisplayNames = new();
     private readonly HashSet<string> _expandedUsers = new();
     private bool _initialised;
     private bool _processing;
@@ -120,6 +122,7 @@ public partial class Users
 
         UsersStateContainer.OnChange += OnPresenceChanged;
         await RefreshOnlineUsersAsync();
+        await RefreshVisibleUsersAsync();
         
         await LoadUsersAsync();
 
@@ -298,7 +301,7 @@ public partial class Users
 
         Logger.LogDebug("Create a user succeeded. Username: {@UserName:l}, UserId: {@UserId}",
             applicationUser.UserName, applicationUser.Id);
-        UserService.Refresh();
+        await RefreshVisibleUsersAsync();
         await OnRefresh();
     }
 
@@ -326,8 +329,8 @@ public partial class Users
             }
 
             Snackbar.Add($"{L["The user updated successfully."]}", Severity.Info);
+            await RefreshVisibleUsersAsync();
             await OnRefresh();
-            UserService.Refresh();
 
             await Cache.RemoveAsync(ApplicationUserClaimsPrincipalFactory.GetCacheKey(user.Id));
         }
@@ -368,7 +371,7 @@ public partial class Users
             await mediator.Publish( IdentityAuditNotification.AccountUnlocked(item.UserName, NetworkIpProvider.IpAddress, _currentUser!.UserName!));
                         
             item.LockoutEnd = null;
-            UserService.Refresh();
+            await RefreshVisibleUsersAsync();
             await OnRefresh();
 
             Snackbar.Add($"{L["The user has been unlocked."]}", Severity.Info);
@@ -421,7 +424,7 @@ public partial class Users
 
             // Drop any cached claim's so the status change takes effect immediately.
             await Cache.RemoveAsync(ApplicationUserClaimsPrincipalFactory.GetCacheKey(user.Id));
-            UserService.Refresh();
+            await RefreshVisibleUsersAsync();
             await OnRefresh();
 
             Snackbar.Add($"{L[successMessage]}", Severity.Info);
@@ -450,6 +453,17 @@ public partial class Users
         nameof(UserStatus.PendingActivation) => Icons.Material.Filled.HourglassEmpty,
         _ => Icons.Material.Filled.HighlightOff
     };
+
+    private async Task RefreshVisibleUsersAsync()
+    {
+        var usersResult = await GetNewMediator().Send(new GetVisibleUserSummaries.Query());
+        _userDisplayNames = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
+    }
+
+    private string GetDisplayName(string? userId)
+        => !string.IsNullOrWhiteSpace(userId) && _userDisplayNames.TryGetValue(userId, out var name) ? name : "Unknown";
 
     private async Task OnResetPassword(ApplicationUserDto item)
     {
