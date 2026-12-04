@@ -2,9 +2,7 @@
 @inject IStringLocalizer<HeaderMenu> L
 @inherits CatsComponentBase
 
-
-
-        <MudGrid Spacing="6">
+    <MudGrid Spacing="6">
             @foreach (var section in _menuModel.Sections)
             {
                 <MudItem xs="12" sm="6" >
@@ -19,13 +17,14 @@
 
                                 <MudStack Row="true" AlignItems="AlignItems.Center" Style="width: 100%;">
                                 @if (section.IsBookmarkable)
-                                {                                    
+                                {
+                                    var isDefaultWorkspace = string.Equals(NormalizePath(link.Href), _defaultWorkspace, StringComparison.OrdinalIgnoreCase);
                                     <MudIconButton 
-                                        Icon="@(link.Href == _defaultWorkspace ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)"
-                                        Color="@(link.Href == _defaultWorkspace ? Color.Warning : Color.Default)"
+                                        Icon="@(isDefaultWorkspace ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)"
+                                        Color="@(isDefaultWorkspace ? Color.Warning : Color.Default)"
                                         Size="Size.Small"
                                         OnClick="@(async () => await ToggleWorkspaceBookmark(link.Href!))"
-                                        aria-label="@(link.Href == _defaultWorkspace ? "Remove bookmark" : "Set as default workspace")" />
+                                        aria-label="@(isDefaultWorkspace ? "Remove bookmark" : "Set as default workspace")" />
                                 }
                                     <MudLink
                                         Href="@link.Href"

@@ -20,6 +20,7 @@ public class IdentityService : IIdentityService
     private readonly IMapper _mapper;
     private readonly IUserClaimsPrincipalFactory<ApplicationUser> _userClaimsPrincipalFactory;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly IUserService _userService;
 
     public IdentityService(
@@ -31,6 +32,7 @@ public class IdentityService : IIdentityService
     {
         var scope = scopeFactory.CreateScope();
         _userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        _roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
         _userClaimsPrincipalFactory =
             scope.ServiceProvider.GetRequiredService<IUserClaimsPrincipalFactory<ApplicationUser>>();
         _authorizationService = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
@@ -131,6 +133,17 @@ public class IdentityService : IIdentityService
             };
         var result = await _fusionCache.GetOrSetAsync(key, _=>getUsersByTenantId(tenantId, cancellation), RefreshInterval, token: cancellation);
         return result;
+    }
+
+    public async Task<Result<ApplicationRoleDto[]>> GetApplicationRolesAsync(CancellationToken cancellation = default)
+    {
+        var roles = await _roleManager.Roles
+            .AsNoTracking()
+            .OrderBy(x => x.Name)
+            .ProjectTo<ApplicationRoleDto>(_mapper.ConfigurationProvider)
+            .ToArrayAsync(cancellationToken: cancellation);
+
+        return Result<ApplicationRoleDto[]>.Success(roles);
     }
 
     public async Task<Result<string>> CreateUserAsync(ApplicationUserDto userDto, CancellationToken cancellation = default)

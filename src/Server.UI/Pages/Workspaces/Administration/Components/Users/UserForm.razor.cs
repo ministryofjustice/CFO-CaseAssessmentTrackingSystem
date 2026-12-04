@@ -1,10 +1,12 @@
 using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Common.Validators;
 using Cfo.Cats.Application.Features.Tenants.DTOs;
 using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Domain.Identity;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components.Users;
 
@@ -21,6 +23,7 @@ public partial class UserForm
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
     [EditorRequired] [Parameter] public ApplicationUserDto Model { get; set; } = null!;
+    [Parameter] public bool IsCreateMode { get; set; }
     [EditorRequired] [Parameter] public EventCallback<ApplicationUserDto> OnFormSubmit { get; set; }
     public string? CallReference { get; set; }
     public string Message { get; set; } = string.Empty;
@@ -75,6 +78,13 @@ public partial class UserForm
 
             Roles.Add(new CheckItem { Key = role.Name!, Value = isChecked, Enabled = isEnabled });
         }
+
+        var existingNote = Model.Notes.FirstOrDefault();
+        if (IsCreateMode && existingNote is not null)
+        {
+            CallReference = existingNote.CallReference;
+            Message = existingNote.Message;
+        }
     }
 
     private void OnTenantValueChange(string? value)
@@ -83,7 +93,7 @@ public partial class UserForm
         Model.TenantName = Tenants.First(t => t.Id == Model.TenantId).Name;
     }
 
-    private IEnumerable<string> ValidateCallReferenceNo(string callRefNo)
+    private IEnumerable<string> ValidateCallReferenceNo(string? callRefNo)
     {
         if (string.IsNullOrWhiteSpace(callRefNo))
         {
@@ -94,6 +104,11 @@ public partial class UserForm
         if (callRefNo.Length > 20)
         {
             yield return "Call Reference No must be less than or equal to 20 characters";
+        }
+
+        if (Regex.IsMatch(callRefNo, ValidationConstants.AlphaNumeric) is false)
+        {
+            yield return string.Format(ValidationConstants.AlphaNumericMessage, "Call Reference");
         }
     }
 
@@ -107,7 +122,7 @@ public partial class UserForm
 
         if (notes.Length > 255)
         {
-            yield return "Call Reference No must be less than or equal to 255 characters";
+            yield return "Notes must be less than or equal to 255 characters";
         }
     }
 
@@ -121,17 +136,42 @@ public partial class UserForm
     {
         if (_form is not null)
         {
+            Model.UserName = Model.Email;
             await _form.ValidateAsync();
             if (_form.IsValid)
             {
                 Model.ProviderId = Model.TenantId;
                 Model.AssignedRoles = Roles.Where(x => x.Value).Select(x => x.Key).ToArray();
-                Model.Notes.Add(new ApplicationUserNoteDto
+
+                if (IsCreateMode)
                 {
-                    Message = Message,
-                    CallReference = CallReference,
-                    ApplicationUserId = Model.Id
-                });
+                    var existingNote = Model.Notes.FirstOrDefault();
+                    if (existingNote is null)
+                    {
+                        Model.Notes.Add(new ApplicationUserNoteDto
+                        {
+                            Message = Message,
+                            CallReference = CallReference,
+                            ApplicationUserId = Model.Id
+                        });
+                    }
+                    else
+                    {
+                        existingNote.Message = Message;
+                        existingNote.CallReference = CallReference;
+                        existingNote.ApplicationUserId = Model.Id;
+                    }
+                }
+                else
+                {
+                    Model.Notes.Add(new ApplicationUserNoteDto
+                    {
+                        Message = Message,
+                        CallReference = CallReference,
+                        ApplicationUserId = Model.Id
+                    });
+                }
+
                 await _form.ValidateAsync();
 
                 if (_form.IsValid)
