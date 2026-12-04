@@ -6,14 +6,11 @@ using Cfo.Cats.Application.Features.Identity.Notifications.IdentityEvents;
 using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Application.SecurityConstants;
 using Cfo.Cats.Domain.Common.Enums;
-using Cfo.Cats.Domain.Identity;
 using Cfo.Cats.Infrastructure.Constants;
 using Cfo.Cats.Infrastructure.Services;
 using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Pages.Users;
 
@@ -21,12 +18,8 @@ public partial class Users
 {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
-    private UserManager<ApplicationUser> _userManager = null!;
-    private RoleManager<ApplicationRole> _roleManager = null!;
-
     [CascadingParameter] public UserProfile UserProfile { get; set; } = null!;
 
-    private ApplicationUser? _currentUser;
     private IEnumerable<string> _currentRoles = [];
     private readonly int _defaultPageSize = 9;
     private readonly ApplicationUserDto _currentDto = new();
@@ -68,12 +61,9 @@ public partial class Users
         _initialised = false;
 
         Title = L[_currentDto.GetClassDescription()];
-        _roleManager = ScopedServices.GetRequiredService<RoleManager<ApplicationRole>>();
-        _userManager = ScopedServices.GetRequiredService<UserManager<ApplicationUser>>();
 
         var state = await AuthState;
-        _currentUser = await _userManager.GetUserAsync(state.User);
-        _currentRoles = await _userManager.GetRolesAsync(_currentUser!);
+        _currentRoles = UserProfile.AssignedRoles;
 
         _policies ??= new()
         {
@@ -102,9 +92,10 @@ public partial class Users
         _canManagePermissions = _policies.GetValueOrDefault(SecurityPolicies.SystemFunctionsWrite);
         _canMarkUserInReview = _policies.GetValueOrDefault(SecurityPolicies.MarkUserInReview);
 
-        _roles = await _roleManager.Roles
-            .ProjectTo<ApplicationRoleDto>(Mapper.ConfigurationProvider)
-            .ToListAsync();
+        var rolesResult = await GetNewMediator().Send(new GetApplicationRoles.Query());
+        _roles = rolesResult is { Succeeded: true, Data: not null }
+            ? rolesResult.Data.ToList()
+            : [];
 
         _roleNames = _roles.OrderBy(x => x.Name, StringComparer.CurrentCulture).Select(x => x.Name);
 
@@ -222,22 +213,30 @@ public partial class Users
 
     private async Task ShowCreateUserDialog(ApplicationUserDto model, string title)
     {
-        var parameters = new DialogParameters<UserFormDialog>
-        {
-            { x => x.Model, model }
-        };
         var options = new DialogOptions
             { CloseButton = true, CloseOnEscapeKey = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
-        var dialog = await DialogService.ShowAsync<UserFormDialog>(title, parameters, options);
-        var result = await dialog.Result;
 
-        if (!result!.Canceled)
+        while (true)
         {
-            await ProcessUserCreation(model);
-        }
-        else
-        {
-            await OnRefresh();
+            var parameters = new DialogParameters<UserFormDialog>
+            {
+                { x => x.Model, model },
+                { x => x.IsCreateMode, true }
+            };
+
+            var dialog = await DialogService.ShowAsync<UserFormDialog>(title, parameters, options);
+            var result = await dialog.Result;
+
+            if (result!.Canceled)
+            {
+                await OnRefresh();
+                return;
+            }
+
+            if (await ProcessUserCreation(model))
+            {
+                return;
+            }
         }
     }
 
@@ -256,7 +255,8 @@ public partial class Users
     {
         var parameters = new DialogParameters<UserFormDialog>
         {
-            { x => x.Model, model }
+            { x => x.Model, model },
+            { x => x.IsCreateMode, false }
         };
         var options = new DialogOptions
             { CloseButton = true, CloseOnEscapeKey = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
@@ -273,7 +273,7 @@ public partial class Users
         }
     }
 
-    private async Task ProcessUserCreation(ApplicationUserDto model)
+    private async Task<bool> ProcessUserCreation(ApplicationUserDto model)
     {
         var result = await GetNewMediator().Send(new CreateUser.Command
         {
@@ -283,7 +283,7 @@ public partial class Users
         if (result.Succeeded is false)
         {
             Snackbar.Add(result.ErrorMessage, Severity.Error);
-            return;
+            return false;
         }
 
         Snackbar.Add($"{L["New user created successfully."]}", Severity.Info);
@@ -292,6 +292,7 @@ public partial class Users
             model.UserName, result.Data);
         await RefreshVisibleUsersAsync();
         await OnRefresh();
+        return true;
     }
 
     private async Task ProcessUserUpdate(ApplicationUserDto model)
@@ -333,7 +334,7 @@ public partial class Users
         if (identityResult.Succeeded)
         {
             var mediator = GetNewMediator();
-            await mediator.Publish( IdentityAuditNotification.AccountUnlocked(item.UserName, NetworkIpProvider.IpAddress, _currentUser!.UserName!));
+            await mediator.Publish( IdentityAuditNotification.AccountUnlocked(item.UserName, NetworkIpProvider.IpAddress, UserProfile.UserName));
                         
             item.LockoutEnd = null;
             await RefreshVisibleUsersAsync();
@@ -349,17 +350,17 @@ public partial class Users
 
     private Task OnReactivate(ApplicationUserDto item) =>
         ChangeUserStatus(item, UserStatus.Active, lockoutEnd: null,
-            IdentityAuditNotification.ActivateAccount(item.UserName, NetworkIpProvider.IpAddress, _currentUser!.UserName!),
+            IdentityAuditNotification.ActivateAccount(item.UserName, NetworkIpProvider.IpAddress, UserProfile.UserName),
             "The user has been reactivated.");
 
     private Task OnMarkAsInReview(ApplicationUserDto item) =>
         ChangeUserStatus(item, UserStatus.MarkAsInReview, lockoutEnd: DateTimeOffset.MaxValue,
-            IdentityAuditNotification.MarkAccountAsInReview(item.UserName, NetworkIpProvider.IpAddress, _currentUser!.UserName!),
+            IdentityAuditNotification.MarkAccountAsInReview(item.UserName, NetworkIpProvider.IpAddress, UserProfile.UserName),
             "The user has been marked as In-Review.");
 
     private Task OnMarkAsLeft(ApplicationUserDto item) =>
         ChangeUserStatus(item, UserStatus.Left, lockoutEnd: DateTimeOffset.MaxValue,
-            IdentityAuditNotification.MarkAccountAsLeft(item.UserName, NetworkIpProvider.IpAddress, _currentUser!.UserName!),
+            IdentityAuditNotification.MarkAccountAsLeft(item.UserName, NetworkIpProvider.IpAddress, UserProfile.UserName),
             "The user has been marked as left.");
 
     private async Task ChangeUserStatus(ApplicationUserDto item, UserStatus newStatus, DateTimeOffset? lockoutEnd,

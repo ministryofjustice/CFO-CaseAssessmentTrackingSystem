@@ -8,6 +8,7 @@ public partial class HeaderMenu
 {
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
     [Inject] private INotificationService NotificationService { get; set; } = null!;
+    [Inject] private IWorkspacePreferenceService WorkspacePreferenceService { get; set; } = null!;
     
     [CascadingParameter]
     public UserProfile CurrentUser { get; set; } = null!;
@@ -44,6 +45,7 @@ public partial class HeaderMenu
 
         if (result.Succeeded)
         {
+            WorkspacePreferenceService.NotifyWorkspacePreferenceChanged();
             Snackbar.Add("Default page updated", Severity.Success);
             return;
         }

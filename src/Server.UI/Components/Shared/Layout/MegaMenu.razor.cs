@@ -28,8 +28,12 @@ public partial class MegaMenu
     protected override async Task OnInitializedAsync()
     {
         await LoadMenuIfNeededAsync();
+        WorkspacePreferenceService.OnWorkspacePreferenceChanged += OnWorkspacePreferenceChanged;
         await RefreshWorkspacePreferenceAsync();
     }
+
+    private void OnWorkspacePreferenceChanged()
+        => _ = InvokeAsync(RefreshWorkspacePreferenceAsync);
 
     private async Task LoadMenuIfNeededAsync()
     {
@@ -45,7 +49,7 @@ public partial class MegaMenu
     {
         try
         {
-            _defaultWorkspace = await WorkspacePreferenceService.GetHomePageAsync();
+            _defaultWorkspace = NormalizePath(await WorkspacePreferenceService.GetHomePageAsync());
             await InvokeAsync(StateHasChanged);
         }
         catch (Exception ex)
@@ -56,7 +60,9 @@ public partial class MegaMenu
     
     private async Task ToggleWorkspaceBookmark(string workspaceUrl)
     {
-        var newDefaultWorkspace = _defaultWorkspace == workspaceUrl ? null : workspaceUrl;
+        var normalizedWorkspaceUrl = NormalizePath(workspaceUrl);
+        var isCurrentDefault = string.Equals(_defaultWorkspace, normalizedWorkspaceUrl, StringComparison.OrdinalIgnoreCase);
+        var newDefaultWorkspace = isCurrentDefault ? null : normalizedWorkspaceUrl;
         
         var result = await GetNewMediator().Send(new SetHomePage.Command
         {
@@ -82,11 +88,37 @@ public partial class MegaMenu
         }
     }
 
+    private static string? NormalizePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
+
+        var normalized = path.Trim();
+        if (normalized.Length > 1)
+        {
+            normalized = normalized.TrimEnd('/');
+        }
+
+        return normalized;
+    }
+
     private async Task RecordUsage(NavigationMenuItemLinkModel link)
     {
         if(link.Track)
         {
             await UsageTracker.TrackAsync("Navigation", link.DisplayText, CurrentUser, link.Href?.Left(256));
         }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            WorkspacePreferenceService.OnWorkspacePreferenceChanged -= OnWorkspacePreferenceChanged;
+        }
+
+        base.Dispose(disposing);
     }
 }
