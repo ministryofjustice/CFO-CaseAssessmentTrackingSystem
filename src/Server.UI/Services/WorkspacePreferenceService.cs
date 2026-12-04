@@ -1,6 +1,4 @@
-using Cfo.Cats.Domain.Identity;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using Cfo.Cats.Application.Features.Identity.Queries;
 
 namespace Cfo.Cats.Server.UI.Services;
 
@@ -21,31 +19,26 @@ public interface IWorkspacePreferenceService
     void NotifyWorkspacePreferenceChanged();
 
     /// <summary>
-    /// Retrieves the current, untracked HomePage value for the given user directly from the database,
-    /// avoiding any stale/cached entity instances.
+    /// Retrieves the current HomePage value for the signed-in user through the mediator pipeline.
     /// </summary>
-    /// <param name="userId">The ID of the user to look up. Null/empty returns null.</param>
     /// <param name="cancellationToken"></param>
-    Task<string?> GetHomePageAsync(string? userId, CancellationToken cancellationToken = default);
+    Task<string?> GetHomePageAsync(CancellationToken cancellationToken = default);
 }
 
-public class WorkspacePreferenceService(UserManager<ApplicationUser> userManager) : IWorkspacePreferenceService
+public class WorkspacePreferenceService(IMediator mediator) : IWorkspacePreferenceService
 {
     public event Action? OnWorkspacePreferenceChanged;
 
     public void NotifyWorkspacePreferenceChanged() => OnWorkspacePreferenceChanged?.Invoke();
 
-    public async Task<string?> GetHomePageAsync(string? userId, CancellationToken cancellationToken = default)
+    public async Task<string?> GetHomePageAsync(CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(userId))
+        var result = await mediator.Send(new GetCurrentUserHomePage.Query(), cancellationToken);
+        if (result.Succeeded is false)
         {
-            return null;
+            throw new InvalidOperationException(result.ErrorMessage);
         }
 
-        var user = await userManager.Users
-            .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
-
-        return user?.HomePage;
+        return result.Data;
     }
 }
