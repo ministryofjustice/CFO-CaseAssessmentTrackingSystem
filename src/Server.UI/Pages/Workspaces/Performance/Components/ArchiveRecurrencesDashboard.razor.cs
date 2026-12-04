@@ -7,15 +7,15 @@ namespace Cfo.Cats.Server.UI.Pages.Workspaces.Performance.Components;
 
 public partial class ArchiveRecurrencesDashboard
 {
+    private const int DefaultThreshold = 5;
+
     [Inject] private IContractService ContractService { get; set; } = null!;
     [Inject] private CatsSessionStorage SessionStorage { get; set; } = null!;
 
     private MudDateRangePicker _picker = null!;
-    private DateRange _dateRange = new(
-        DateTime.Today.AddDays(-29),
-        DateTime.Today);
+    private DateRange _dateRange = DefaultDateRange();
 
-    private int _threshold = 5;
+    private int _threshold = DefaultThreshold;
     private string? _contractId;
     private string? _expandedParticipantId;
     private bool _applyingFilters;
@@ -29,7 +29,7 @@ public partial class ArchiveRecurrencesDashboard
             _dateRange = new DateRange(sd.StartDate, sd.EndDate);
             _threshold = sd.Threshold is >= 1 and <= 20
                 ? sd.Threshold
-                : 5;
+                : DefaultThreshold;
             _contractId = sd.ContractId;
         }
 
@@ -77,7 +77,7 @@ public partial class ArchiveRecurrencesDashboard
     {
         if (string.IsNullOrWhiteSpace(_contractId))
         {
-            return "Current contract";
+            return "All Contract";
         }
 
         return ContractService
@@ -92,6 +92,17 @@ public partial class ArchiveRecurrencesDashboard
 
     private Task OnContractChanged(string? contractId)
         => ApplyFilters(() => _contractId = contractId);
+
+    private static DateRange DefaultDateRange()
+        => new(DateTime.Today.AddDays(-29), DateTime.Today);
+
+    private Task ClearFilters()
+        => ApplyFilters(() =>
+        {
+            _dateRange = DefaultDateRange();
+            _contractId = null;
+            _threshold = DefaultThreshold;
+        });
 
     private Task IncreaseThreshold()
     {
@@ -125,7 +136,8 @@ public partial class ArchiveRecurrencesDashboard
         ArchiveEpisodeDto episode)
     {
         var end = episode.To ?? DateTime.UtcNow;
-        var days = Math.Max(0, (int)Math.Ceiling((end - episode.From).TotalDays));
+        var days = DateOnly.FromDateTime(end).DayNumber
+                   - DateOnly.FromDateTime(episode.From).DayNumber + 1;
         return $"{days} {(days == 1 ? "day" : "days")}";
     }
 }

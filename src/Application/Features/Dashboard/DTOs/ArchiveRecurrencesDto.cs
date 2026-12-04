@@ -17,20 +17,12 @@ public record ArchiveRecurrencesDto
             .Select(group =>
             {
                 var ordered = group.OrderBy(x => x.From).ToArray();
-                var contracts = ordered
-                    .Where(x => !string.IsNullOrWhiteSpace(x.ContractId))
-                    .Select(x => x.ContractId!)
-                    .Distinct()
-                    .ToArray();
                 var contractNames = ordered
                     .Select(x => x.ContractName ?? "Contract unknown")
                     .Distinct()
                     .OrderBy(x => x)
                     .ToArray();
                 var openCount = ordered.Count(x => x.To is null);
-
-                var totalDays = ordered.Sum(x =>
-                    (int)Math.Ceiling(((x.To ?? DateTime.UtcNow) - x.From).TotalDays));
 
                 return new ArchiveRecurrenceParticipantDto
                 {
@@ -39,25 +31,41 @@ public record ArchiveRecurrencesDto
                     EpisodeCount = ordered.Length,
                     CompletedEpisodeCount = ordered.Length - openCount,
                     OpenEpisodeCount = openCount,
-                    CrossContract = contracts.Length > 1,
-                    ContractScope = contracts.Length > 1
-                        ? "Cross-contract"
-                        : contracts.Length == 1
-                            ? "Same contract"
-                            : "Contract unknown",
                     ContractNames = contractNames,
                     LocationNames = ordered
                         .Select(x => x.LocationName)
                         .Distinct()
                         .OrderBy(x => x)
                         .ToArray(),
-                    TotalArchivedDays = totalDays,
+                    TotalArchivedDays = CountArchivedDays(ordered),
                     Episodes = ordered
                 };
             })
             .OrderByDescending(x => x.EpisodeCount)
             .ThenBy(x => x.ParticipantName)
             .ToArray();
+
+    private static int CountArchivedDays(ArchiveEpisodeDto[] episodes)
+    {
+        var today = DateTime.UtcNow.Date;
+        var lastCountedDay = -1;
+        var totalDays = 0;
+
+        foreach (var episode in episodes)
+        {
+            var startDay = DateOnly.FromDateTime(episode.From).DayNumber;
+            var endDay = DateOnly.FromDateTime(episode.To ?? today).DayNumber;
+
+            var firstUncountedDay = Math.Max(startDay, lastCountedDay + 1);
+            if (endDay >= firstUncountedDay)
+            {
+                totalDays += endDay - firstUncountedDay + 1;
+                lastCountedDay = endDay;
+            }
+        }
+
+        return totalDays;
+    }
 
     private static ArchiveContractBreakdownDto[] BuildContractBreakdown(
         ArchiveRecurrenceParticipantDto[] participants,

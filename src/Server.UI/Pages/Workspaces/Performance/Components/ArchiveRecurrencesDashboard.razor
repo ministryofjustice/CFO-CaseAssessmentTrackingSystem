@@ -39,7 +39,7 @@
                  Disabled="@(Loading || _applyingFilters)"
                  Label="@GetSelectedContractLabel()">
             <MudMenuItem OnClick="@(() => OnContractChanged(null))">
-                All current contracts
+                All Contracts
             </MudMenuItem>
             @foreach (var contract in ContractService
                                   .GetVisibleContracts(CurrentUser.TenantId!)
@@ -62,11 +62,18 @@
                            Disabled="@(Loading || _applyingFilters || _threshold <= 1)"
                            OnClick="@DecreaseThreshold" />
         </MudStack>
+        <MudTooltip Text="Clear filters">
+            <MudIconButton Size="Size.Small"
+                           Icon="@Icons.Material.Filled.Clear"
+                           aria-label="Clear filters"
+                           Disabled="@(Loading || _applyingFilters)"
+                           OnClick="@ClearFilters" />
+        </MudTooltip>
     </MudStack>
 
     <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">
-        Episode = one continuous period from archive to unarchive. An episode with no unarchive date is currently open.
-        The dashboard counts episodes whose archive start date falls within the selected period. Contract filtering and breakdown use the participant's current contract; episode details show the contract at the time of archiving.
+        Episode: A single continuous period between archiving and unarchiving. An episode without an unarchive date is considered open.
+        The dashboard counts episodes whose archive start date falls within the selected reporting period. Contract filtering and breakdowns are based on the participant's current contract, while episode-level details display the contract associated with the participant at the time the episode was archived.
     </MudAlert>
 
     @if (Loading)
@@ -79,34 +86,13 @@
     }
     else if (Data is not null)
     {
-        <MudGrid>
-            <MudItem xs="12" sm="4">
-                <MudPaper Class="pa-4">
-                    <MudText Typo="Typo.caption">Total participants</MudText>
-                    <MudText Typo="Typo.h5">@Data.Participants.Length</MudText>
-                </MudPaper>
-            </MudItem>
-            <MudItem xs="12" sm="4">
-                <MudPaper Class="pa-4">
-                    <MudText Typo="Typo.caption">Participants with episodes across contracts</MudText>
-                    <MudText Typo="Typo.h5">@Data.Participants.Count(x => x.CrossContract)</MudText>
-                </MudPaper>
-            </MudItem>
-            <MudItem xs="12" sm="4">
-                <MudPaper Class="pa-4">
-                    <MudText Typo="Typo.caption">Total archive episodes</MudText>
-                    <MudText Typo="Typo.h5">@Data.Participants.Sum(x => x.EpisodeCount)</MudText>
-                </MudPaper>
-            </MudItem>
-        </MudGrid>
-
         <MudText Typo="Typo.h6">Contract breakdown</MudText>
         <MudTable Items="@Data.ContractBreakdown"
                   Dense="true"
                   Hover="true"
                   Striped="true">
             <HeaderContent>
-                <MudTh>Current contract</MudTh>
+                <MudTh>Contract</MudTh>
                 <MudTh>Participants</MudTh>
                 <MudTh>Total Episodes</MudTh>
                 <MudTh>Open episodes</MudTh>
@@ -134,7 +120,6 @@
                 <MudTh><MudTableSortLabel SortBy="new Func<ArchiveRecurrenceParticipantDto, object>(x => x.EpisodeCount)">Episodes</MudTableSortLabel></MudTh>
                 <MudTh><MudTableSortLabel SortBy="new Func<ArchiveRecurrenceParticipantDto, object>(x => x.CompletedEpisodeCount)">Completed</MudTableSortLabel></MudTh>
                 <MudTh><MudTableSortLabel SortBy="new Func<ArchiveRecurrenceParticipantDto, object>(x => x.OpenEpisodeCount)">Open</MudTableSortLabel></MudTh>
-                <MudTh><MudTableSortLabel SortBy="new Func<ArchiveRecurrenceParticipantDto, object>(x => x.ContractScope)">Scope</MudTableSortLabel></MudTh>
                 <MudTh><MudTableSortLabel SortBy='new Func<ArchiveRecurrenceParticipantDto, object>(x => string.Join(", ", x.ContractNames))'>Contracts</MudTableSortLabel></MudTh>
                 <MudTh><MudTableSortLabel SortBy='new Func<ArchiveRecurrenceParticipantDto, object>(x => string.Join(", ", x.LocationNames))'>Locations</MudTableSortLabel></MudTh>
                 <MudTh><MudTableSortLabel SortBy="new Func<ArchiveRecurrenceParticipantDto, object>(x => x.TotalArchivedDays)">Total archived days</MudTableSortLabel></MudTh>
@@ -158,7 +143,6 @@
                 <MudTd>@context.EpisodeCount</MudTd>
                 <MudTd>@context.CompletedEpisodeCount</MudTd>
                 <MudTd>@context.OpenEpisodeCount</MudTd>
-                <MudTd>@context.ContractScope</MudTd>
                 <MudTd>@string.Join(", ", context.ContractNames)</MudTd>
                 <MudTd>@string.Join(", ", context.LocationNames)</MudTd>
                 <MudTd>@context.TotalArchivedDays</MudTd>
@@ -167,7 +151,7 @@
                 @if (IsParticipantExpanded(context.ParticipantId))
                 {
                     <MudTr>
-                        <td colspan="10" class="pa-0">
+                        <td colspan="8" class="pa-0">
                             <MudPaper Elevation="0" Class="pa-3">
                                 <MudText Typo="Typo.subtitle2" Class="mb-2">Archive episodes</MudText>
                                 <MudTable Items="@context.Episodes"
