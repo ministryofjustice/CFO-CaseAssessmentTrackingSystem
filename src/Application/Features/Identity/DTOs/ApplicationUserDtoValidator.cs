@@ -40,11 +40,7 @@ public class ApplicationUserDtoValidator : AbstractValidator<ApplicationUserDto>
         
         RuleFor(x => x.UserName)
             .Equal(x=> x.Email)
-            .WithMessage(_localizer["User name must be a valid email address between 6 and 255 characters"]);
-
-        RuleFor(x => x.UserName)
-            .EmailAddress()
-            .WithMessage(_localizer["User name should be an email address"]);
+            .WithMessage(_localizer["User name must match email address"]);
 
         RuleFor(x => x.DisplayName)
             .MaximumLength(100).WithMessage(_localizer["Display name must be less than or equal to 100 characters"])
@@ -61,7 +57,7 @@ public class ApplicationUserDtoValidator : AbstractValidator<ApplicationUserDto>
         RuleFor(x => x.MemorableDate)
             .NotEmpty().WithMessage(_localizer["Memorable date is required"])
             .MaximumLength(50).WithMessage(_localizer["Memorable place must be less than or equal to 50 characters"])
-            .Matches(ValidationConstants.AlphabetsDigitsSpaceSlashHyphenDot).WithMessage(_localizer[string.Format(ValidationConstants.AlphabetsDigitsSpaceSlashHyphenDotMessage, "Memorable date")]); ;
+            .Matches(ValidationConstants.AlphabetsDigitsSpaceSlashHyphenDot).WithMessage(_localizer[string.Format(ValidationConstants.AlphabetsDigitsSpaceSlashHyphenDotMessage, "Memorable date")]); 
 
         RuleForEach(x => x.Notes).ChildRules(notes =>
         {
