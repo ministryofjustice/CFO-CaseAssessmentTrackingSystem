@@ -5,18 +5,16 @@ using Cfo.Cats.Server.UI.Models.NavigationMenu;
 using Cfo.Cats.Server.UI.Services;
 using Cfo.Cats.Server.UI.Services.Navigation;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Routing;
 
 namespace Cfo.Cats.Server.UI.Components.Shared.Layout;
 
 public partial class MegaMenu
 {
-    [Inject] private IAsyncMenuService MenuService { get; set; } = default!;
+    [Inject] private IAsyncMenuService MenuService { get; set; } = null!;
     [Inject] private IWorkspacePreferenceService WorkspacePreferenceService { get; set; } = null!;
     [Inject] private ILogger<MegaMenu> Logger { get; set; } = null!;
-    [Inject] private IApplicationSettings Settings { get; set; } = default!;
 
-    [Inject] private IUsageTracker UsageTracker { get; set; } = default!;
+    [Inject] private IUsageTracker UsageTracker { get; set; } = null!;
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
@@ -24,7 +22,6 @@ public partial class MegaMenu
 
     private NavigationMenuModel _menuModel = null!;
     private string? _defaultWorkspace;
-    private string? _currentUserId;
     
     private bool _loaded;
 
@@ -40,24 +37,15 @@ public partial class MegaMenu
         {
             var state = await AuthState;
             _menuModel = await MenuService.GetFeaturesAsync(state.User);
-            if (state.User.Identity?.IsAuthenticated == true)
-            {
-                _currentUserId = state.User.GetUserProfileFromClaim().UserId;
-            }
             _loaded = true;
         }
     }
 
     private async Task RefreshWorkspacePreferenceAsync()
     {
-        if (string.IsNullOrWhiteSpace(_currentUserId))
-        {
-            return;
-        }
-
         try
         {
-            _defaultWorkspace = await WorkspacePreferenceService.GetHomePageAsync(_currentUserId);
+            _defaultWorkspace = await WorkspacePreferenceService.GetHomePageAsync();
             await InvokeAsync(StateHasChanged);
         }
         catch (Exception ex)
@@ -101,5 +89,4 @@ public partial class MegaMenu
             await UsageTracker.TrackAsync("Navigation", link.DisplayText, CurrentUser, link.Href?.Left(256));
         }
     }
-
 }
