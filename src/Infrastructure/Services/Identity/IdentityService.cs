@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Cfo.Cats.Application.Common.Exceptions;
+using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Domain.Common.Enums;
 using Cfo.Cats.Domain.Identity;
@@ -192,6 +193,56 @@ public class IdentityService : IIdentityService
             if (addResult.Succeeded is false)
             {
                 return addResult.ToApplicationResult();
+            }
+        }
+
+        _userService.Refresh();
+        return Result.Success();
+    }
+
+    public async Task<Result> UpdateUserPermissionsAsync(string userId, IEnumerable<PermissionModel> permissions, CancellationToken cancellation = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return Result.Failure(_localizer["User Not Found."]);
+        }
+
+        var assignedClaims = await _userManager.GetClaimsAsync(user);
+
+        foreach (var permission in permissions)
+        {
+            if (string.IsNullOrWhiteSpace(permission.ClaimType) || string.IsNullOrWhiteSpace(permission.ClaimValue))
+            {
+                return Result.Failure("Invalid claim configuration.");
+            }
+
+            var claim = assignedClaims.FirstOrDefault(x =>
+                x.Type.Equals(permission.ClaimType, StringComparison.Ordinal) &&
+                x.Value.Equals(permission.ClaimValue, StringComparison.Ordinal));
+
+            if (permission.Assigned)
+            {
+                if (claim is null)
+                {
+                    var addResult = await _userManager.AddClaimAsync(user, new Claim(permission.ClaimType, permission.ClaimValue));
+                    if (addResult.Succeeded is false)
+                    {
+                        return addResult.ToApplicationResult();
+                    }
+
+                    assignedClaims.Add(new Claim(permission.ClaimType, permission.ClaimValue));
+                }
+            }
+            else if (claim is not null)
+            {
+                var removeResult = await _userManager.RemoveClaimAsync(user, claim);
+                if (removeResult.Succeeded is false)
+                {
+                    return removeResult.ToApplicationResult();
+                }
+
+                assignedClaims.Remove(claim);
             }
         }
 

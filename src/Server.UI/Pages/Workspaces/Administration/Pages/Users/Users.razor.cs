@@ -1,5 +1,3 @@
-using System.Security.Claims;
-using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Identity.Commands;
 using Cfo.Cats.Application.Features.Identity.DTOs;
@@ -36,7 +34,6 @@ public partial class Users
     private string? _selectedTenantId;
     private string Title { get; set; } = "Users";
     private readonly List<PermissionModel> _permissions = new();
-    private readonly IList<Claim> _assignedClaims = null!;
     private List<ApplicationUserDto> _pagedUsers = new();
     private Dictionary<string, string> _userDisplayNames = new();
     private readonly HashSet<string> _expandedUsers = new();
@@ -463,39 +460,24 @@ public partial class Users
         {
             _processing = true;
             var userId = models.First().UserId;
-            var user = await _userManager.FindByIdAsync(userId!) ??
-                       throw new NotFoundException($"not found application user: {userId}");
-
-            foreach (var model in models)
+            var result = await GetNewMediator().Send(new UpdateUserPermissions.Command
             {
-                await ProcessPermissionChange(user, model);
+                UserId = userId!,
+                Permissions = models
+            });
+
+            if (result.Succeeded is false)
+            {
+                Snackbar.Add(result.ErrorMessage, Severity.Error);
+                return;
             }
 
             Snackbar.Add($"{L["Authorization has been changed"]}", Severity.Info);
-            await ClearClaimsCache(user.Id);
+            await ClearClaimsCache(userId!);
         }
         finally
         {
             _processing = false;
-        }
-    }
-
-    private async Task ProcessPermissionChange(ApplicationUser user, PermissionModel model)
-    {
-        if (model.Assigned)
-        {
-            if (model.ClaimType is not null)
-            {
-                await _userManager.AddClaimAsync(user, new Claim(model.ClaimType, model.ClaimValue));
-            }
-        }
-        else
-        {
-            var removed = _assignedClaims.FirstOrDefault(x => x.Value == model.ClaimValue);
-            if (removed is not null)
-            {
-                await _userManager.RemoveClaimAsync(user, removed);
-            }
         }
     }
 
@@ -512,30 +494,26 @@ public partial class Users
         {
             _processing = true;
             var userId = model.UserId!;
-            var user = await _userManager.FindByIdAsync(userId) ??
-                       throw new NotFoundException($"Application user Not Found {userId}.");
 
             model.Assigned = !model.Assigned;
-            if (model.Assigned)
+            var result = await GetNewMediator().Send(new UpdateUserPermissions.Command
             {
-                if (model.ClaimType is not null)
-                {
-                    await _userManager.AddClaimAsync(user, new Claim(model.ClaimType, model.ClaimValue));
-                    Snackbar.Add($"{L["Permission assigned successfully"]}", Severity.Info);
-                }
-            }
-            else
-            {
-                var removed = _assignedClaims.FirstOrDefault(x => x.Value == model.ClaimValue);
-                if (removed is not null)
-                {
-                    await _userManager.RemoveClaimAsync(user, removed);
-                }
+                UserId = userId,
+                Permissions = [model]
+            });
 
-                Snackbar.Add($"{L["Permission removed successfully"]}", Severity.Info);
+            if (result.Succeeded is false)
+            {
+                model.Assigned = !model.Assigned;
+                Snackbar.Add(result.ErrorMessage, Severity.Error);
+                return;
             }
 
-            await ClearClaimsCache(user.Id);
+            Snackbar.Add(model.Assigned
+                ? $"{L["Permission assigned successfully"]}"
+                : $"{L["Permission removed successfully"]}", Severity.Info);
+
+            await ClearClaimsCache(userId);
         }
         finally
         {
