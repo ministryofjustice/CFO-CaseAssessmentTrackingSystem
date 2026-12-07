@@ -1,11 +1,9 @@
 using Cfo.Cats.Application.Features.Identity.DTOs;
-using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Common.Validators;
 using Cfo.Cats.Application.Features.Tenants.DTOs;
 using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
-using Cfo.Cats.Domain.Identity;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.EntityFrameworkCore;
 using System.Text.RegularExpressions;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components.Users;
@@ -27,7 +25,6 @@ public partial class UserForm
     [EditorRequired] [Parameter] public EventCallback<ApplicationUserDto> OnFormSubmit { get; set; }
     public string? CallReference { get; set; }
     public string Message { get; set; } = string.Empty;
-    public ApplicationUser CurrentUser { get; private set; } = null!;
     private MudForm? _form;
     private List<CheckItem> Roles { get; set; } = [];
 
@@ -35,48 +32,31 @@ public partial class UserForm
     {
         var state = await AuthState;
 
-        CurrentUser = (await UserManager.GetUserAsync(state.User))!;
-        var roleNames = await UserManager.GetRolesAsync(CurrentUser);
-
-        var profile = new UserProfile
-        {
-            UserId = CurrentUser.Id,
-            UserName = CurrentUser.UserName ?? CurrentUser.Email ?? CurrentUser.Id,
-            Email = CurrentUser.Email ?? $"{CurrentUser.Id}@local",
-            TenantId = CurrentUser.TenantId,
-            TenantName = CurrentUser.TenantName,
-            AssignedRoles = roleNames.ToArray()
-        };
+        var currentUserProfile = state.User.GetUserProfileFromClaim();
 
         var tenantsResult = await Mediator.Send(new GetAllTenantsQuery
         {
-            UserProfile = profile
+            UserProfile = currentUserProfile
         });
 
         Tenants = tenantsResult is { Succeeded: true, Data: not null }
             ? tenantsResult.Data.OrderBy(x => x.Id, StringComparer.CurrentCulture)
             : [];
 
-        List<ApplicationRole> userRoles = new();
-        foreach (var roleName in roleNames)
-        {
-            var role = await RoleManager.FindByNameAsync(roleName);
-            if (role != null)
-            {
-                userRoles.Add(role);
-            }
-        }
-
-        var min = userRoles.Min(x => x.RoleRank);
-
-        var allRoles = await RoleManager.Roles.ToListAsync();
+        var rolesResult = await Mediator.Send(new GetApplicationRoles.Query());
+        var allRoles = rolesResult is { Succeeded: true, Data: not null }
+            ? rolesResult.Data
+            : [];
+        var currentUserRoleNames = currentUserProfile.AssignedRoles;
+        var minRoleRank = allRoles
+            .Where(role => currentUserRoleNames.Contains(role.Name, StringComparer.Ordinal))
+            .MinBy(role => role.RoleRank)?.RoleRank;
 
         foreach (var role in allRoles.OrderByDescending(r => r.RoleRank))
         {
-            var isEnabled = role.RoleRank >= min;
-            var isChecked = Model.AssignedRoles.Contains(role.Name);
-
-            Roles.Add(new CheckItem { Key = role.Name!, Value = isChecked, Enabled = isEnabled });
+            var isEnabled = minRoleRank is null || role.RoleRank >= minRoleRank.Value;
+            var isChecked = Model.AssignedRoles.Contains(role.Name, StringComparer.Ordinal);
+            Roles.Add(new CheckItem { Key = role.Name, Value = isChecked, Enabled = isEnabled });
         }
 
         var existingNote = Model.Notes.FirstOrDefault();
