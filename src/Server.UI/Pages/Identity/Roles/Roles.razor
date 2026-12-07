@@ -1,17 +1,12 @@
-﻿@page "/identity/roles"
-@using LazyCache
+@page "/identity/roles"
 @using Cfo.Cats.Application.Features.Identity.Commands
 @using Cfo.Cats.Application.Features.Identity.DTOs
 @using Cfo.Cats.Application.Features.Identity.Queries
-@using Cfo.Cats.Domain.Identity
-@using Cfo.Cats.Infrastructure.Constants.ClaimTypes
 @using Cfo.Cats.Server.UI.Pages.Identity.Roles.Components
-@using System.Security.Claims
 
 @attribute [Authorize(Policy = SecurityPolicies.SystemFunctionsRead)]
 @inherits CatsComponentBase
 
-@inject IAppCache Cache
 @inject IStringLocalizer<Roles> L
 
 <PageTitle>@Title</PageTitle>
@@ -191,7 +186,6 @@
 
 @code{
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
-    private RoleManager<ApplicationRole> _roleManager = null!;
     private string? Title { get; set; }
     private bool _processing;
     private int _defaultPageSize = 15;
@@ -199,11 +193,7 @@
     private readonly ApplicationRoleDto _currentDto = new() { Id = "", Name = ""};
     private string _searchString = string.Empty; 
 
-    private TimeSpan RefreshInterval => TimeSpan.FromSeconds(60);
-    private LazyCacheEntryOptions Options => new LazyCacheEntryOptions().SetAbsoluteExpiration(RefreshInterval, ExpirationMode.LazyExpiration);
-
     private List<PermissionModel> _permissions = new();
-    private IList<Claim> _assignedClaims = null!;
     private MudDataGrid<ApplicationRoleDto> _table = null!;
     private bool _canCreate;
     private bool _canSearch;
@@ -218,7 +208,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _roleManager = ScopedServices.GetRequiredService<RoleManager<ApplicationRole>>();
         Title = L[_currentDto.GetClassDescription()];
         var state = await AuthState;
         _canCreate = (await AuthService.AuthorizeAsync(state.User, SecurityPolicies.SystemFunctionsWrite)).Succeeded;
@@ -335,42 +324,23 @@
     private async Task OnSetPermissions(ApplicationRoleDto item)
     {
         _showPermissionsDrawer = true;
-        _permissions = new List<PermissionModel>();
-        _permissions = await GetAllPermissions(item);
+        _permissions = await GetAllPermissions(item.Id);
     }
 
-    private async Task<List<PermissionModel>> GetAllPermissions(ApplicationRoleDto dto)
+    private async Task<List<PermissionModel>> GetAllPermissions(string roleId)
     {
-        async Task<IList<Claim>> GetClaims(string roleId)
+        var result = await GetNewMediator().Send(new GetRolePermissions.Query
         {
-            var role = await _roleManager.Roles.FirstOrDefaultAsync(r => r.Id == dto.Id) ?? throw new NotFoundException($"not found application role: {roleId}");
-            var claims = await _roleManager.GetClaimsAsync(role);
-            return claims;
+            RoleId = roleId
+        });
+
+        if (result is { Succeeded: true, Data: not null })
+        {
+            return result.Data;
         }
 
-        var key = $"get-claims-by-{dto.Id}";
-        _assignedClaims = await Cache.GetOrAddAsync(key, async () => await GetClaims(dto.Id), Options);
-        var allPermissions = typeof(Permissions)
-            .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
-            .Select(field =>
-            {
-                var claimValue = field.GetRawConstantValue()?.ToString() ?? string.Empty;
-                return new PermissionModel
-                {
-                    RoleId = dto.Id,
-                    Group = "Permissions",
-                    Description = "Permissions",
-                    ClaimType = ApplicationClaimTypes.Permission,
-                    ClaimValue = claimValue,
-                    Assigned = _assignedClaims.Any(claim =>
-                        claim.Type == ApplicationClaimTypes.Permission &&
-                        claim.Value == claimValue)
-                };
-            })
-            .ToList();
-
-        return allPermissions;
+        Snackbar.Add(result.ErrorMessage, Severity.Error);
+        return [];
     }
 
     private Task OnOpenChangedHandler(bool state)
@@ -385,55 +355,22 @@
         {
             _processing = true;
             var roleId = model.RoleId!;
-            var role = await _roleManager.Roles
-                           .Include(r => r.RoleClaims)
-                           .FirstOrDefaultAsync(r => r.Id == roleId)
-                       ?? throw new NotFoundException($"Application role {roleId} Not Found.");
             model.Assigned = !model.Assigned;
-            if (model is { Assigned: true, ClaimType: not null, ClaimValue: not null })
+            var result = await GetNewMediator().Send(new UpdateRolePermissions.Command
             {
-                var existing = role.RoleClaims.FirstOrDefault(x =>
-                    x.ClaimType == model.ClaimType && x.ClaimValue == model.ClaimValue);
-                if (existing is null)
-                {
-                    role.RoleClaims.Add(new ApplicationRoleClaim
-                    {
-                        RoleId = role.Id,
-                        ClaimType = model.ClaimType,
-                        ClaimValue = model.ClaimValue,
-                        Description = model.Description,
-                        Group = model.Group
-                    });
-                    var updateResult = await _roleManager.UpdateAsync(role);
-                    if (updateResult.Succeeded is false)
-                    {
-                        Snackbar.Add(string.Join(",", updateResult.Errors.Select(x => x.Description)), Severity.Error);
-                        return;
-                    }
-                }
+                RoleId = roleId,
+                Permissions = [model]
+            });
 
-                Snackbar.Add($"{L["Permission assigned successfully"]}", Severity.Info);
-            }
-            else
+            if (result.Succeeded is false)
             {
-                var removed = role.RoleClaims.FirstOrDefault(x =>
-                    x.ClaimType == model.ClaimType && x.ClaimValue == model.ClaimValue);
-                if (removed is not null)
-                {
-                    role.RoleClaims.Remove(removed);
-                    var updateResult = await _roleManager.UpdateAsync(role);
-                    if (updateResult.Succeeded is false)
-                    {
-                        Snackbar.Add(string.Join(",", updateResult.Errors.Select(x => x.Description)), Severity.Error);
-                        return;
-                    }
-                }
-
-                Snackbar.Add($"{L["Permission removed successfully"]}", Severity.Info);
+                Snackbar.Add(result.ErrorMessage, Severity.Error);
+                return;
             }
 
-            var key = $"get-claims-by-{role.Id}";
-            Cache.Remove(key);
+            Snackbar.Add(model.Assigned
+                ? $"{L["Permission assigned successfully"]}"
+                : $"{L["Permission removed successfully"]}", Severity.Info);
         }
         finally
         {
@@ -447,49 +384,19 @@
         {
             _processing = true;
             var roleId = models.First().RoleId;
-            var role = await _roleManager.Roles
-                .Include(r => r.RoleClaims)
-                .FirstOrDefaultAsync(r => r.Id == roleId!)
-                       ?? throw new NotFoundException($"not found application role: {roleId}");
-            foreach (var model in models)
+            var result = await GetNewMediator().Send(new UpdateRolePermissions.Command
             {
-                if (model.Assigned)
-                {
-                    if (model.ClaimType is not null &&
-                        role.RoleClaims.All(x => x.ClaimType != model.ClaimType || x.ClaimValue != model.ClaimValue))
-                    {
-                        role.RoleClaims.Add(new ApplicationRoleClaim
-                        {
-                            RoleId = role.Id,
-                            ClaimType = model.ClaimType,
-                            ClaimValue = model.ClaimValue,
-                            Description = model.Description,
-                            Group = model.Group
-                        });
-                    }
-                }
-                else
-                {
-                    var removed = role.RoleClaims.FirstOrDefault(x =>
-                        x.ClaimType == model.ClaimType && x.ClaimValue == model.ClaimValue);
-                    if (removed is not null)
-                    {
-                        role.RoleClaims.Remove(removed);
-                    }
-                }
-            }
+                RoleId = roleId!,
+                Permissions = models
+            });
 
-            var state = await _roleManager.UpdateAsync(role);
-            if (state.Succeeded is false)
+            if (result.Succeeded is false)
             {
-                Snackbar.Add(string.Join(",", state.Errors.Select(x => x.Description)), Severity.Error);
+                Snackbar.Add(result.ErrorMessage, Severity.Error);
                 return;
             }
 
             Snackbar.Add($"{L["Authorization has been changed"]}", Severity.Info);
-            await Task.Delay(300);
-            var key = $"get-claims-by-{role.Id}";
-            Cache.Remove(key);
         }
         finally
         {

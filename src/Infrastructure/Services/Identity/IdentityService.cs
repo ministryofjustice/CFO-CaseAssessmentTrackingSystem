@@ -5,6 +5,7 @@ using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Domain.Common.Enums;
 using Cfo.Cats.Domain.Identity;
+using Cfo.Cats.Infrastructure.Constants.ClaimTypes;
 using Cfo.Cats.Infrastructure.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
@@ -108,6 +109,43 @@ public class IdentityService : IIdentityService
         return Result<ApplicationRoleDto[]>.Success(roles);
     }
 
+    public async Task<Result<List<PermissionModel>>> GetRolePermissionsAsync(string roleId, CancellationToken cancellation = default)
+    {
+        var role = await _roleManager.Roles
+            .AsNoTracking()
+            .Include(r => r.RoleClaims)
+            .FirstOrDefaultAsync(r => r.Id == roleId, cancellation);
+
+        if (role is null)
+        {
+            return Result<List<PermissionModel>>.Failure(_localizer["Role Not Found."]);
+        }
+
+        var permissions = typeof(Permissions)
+            .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+            .Select(field =>
+            {
+                var claimValue = field.GetRawConstantValue()?.ToString() ?? string.Empty;
+                var existingClaim = role.RoleClaims.FirstOrDefault(claim =>
+                    claim.ClaimType == ApplicationClaimTypes.Permission &&
+                    claim.ClaimValue == claimValue);
+
+                return new PermissionModel
+                {
+                    RoleId = role.Id,
+                    Group = existingClaim?.Group ?? "Permissions",
+                    Description = existingClaim?.Description ?? "Permissions",
+                    ClaimType = ApplicationClaimTypes.Permission,
+                    ClaimValue = claimValue,
+                    Assigned = existingClaim is not null
+                };
+            })
+            .ToList();
+
+        return Result<List<PermissionModel>>.Success(permissions);
+    }
+
     public async Task<Result> CreateRoleAsync(ApplicationRoleDto roleDto, CancellationToken cancellation = default)
     {
         var applicationRole = new ApplicationRole
@@ -145,6 +183,52 @@ public class IdentityService : IIdentityService
 
         var result = await _roleManager.DeleteAsync(role);
         return result.ToApplicationResult();
+    }
+
+    public async Task<Result> UpdateRolePermissionsAsync(string roleId, IEnumerable<PermissionModel> permissions, CancellationToken cancellation = default)
+    {
+        var role = await _roleManager.Roles
+            .Include(r => r.RoleClaims)
+            .FirstOrDefaultAsync(r => r.Id == roleId, cancellation);
+
+        if (role is null)
+        {
+            return Result.Failure(_localizer["Role Not Found."]);
+        }
+
+        foreach (var permission in permissions)
+        {
+            if (string.IsNullOrWhiteSpace(permission.ClaimType) || string.IsNullOrWhiteSpace(permission.ClaimValue))
+            {
+                return Result.Failure("Invalid claim configuration.");
+            }
+
+            var existingClaim = role.RoleClaims.FirstOrDefault(claim =>
+                claim.ClaimType == permission.ClaimType &&
+                claim.ClaimValue == permission.ClaimValue);
+
+            if (permission.Assigned)
+            {
+                if (existingClaim is null)
+                {
+                    role.RoleClaims.Add(new ApplicationRoleClaim
+                    {
+                        RoleId = role.Id,
+                        ClaimType = permission.ClaimType,
+                        ClaimValue = permission.ClaimValue,
+                        Description = permission.Description,
+                        Group = permission.Group
+                    });
+                }
+            }
+            else if (existingClaim is not null)
+            {
+                role.RoleClaims.Remove(existingClaim);
+            }
+        }
+
+        var updateResult = await _roleManager.UpdateAsync(role);
+        return updateResult.ToApplicationResult();
     }
 
     public async Task<Result<string>> CreateUserAsync(ApplicationUserDto userDto, CancellationToken cancellation = default)
