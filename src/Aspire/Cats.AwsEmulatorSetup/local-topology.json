@@ -1,0 +1,48 @@
+[
+  {
+    "queueName": "overnight-service",
+    "eventNames": [
+      "identity.notify-inactive-user-command",
+      "participants.sync-participant-command"
+    ]
+  },
+  {
+    "queueName": "tasks-service",
+    "eventNames": [
+      "activities.activity-transitioned",
+      "announcements.announcement-published",
+      "assessments.assessment-scored",
+      "bios.bio-submitted",
+      "participants.participant-created",
+      "participants.participant-transitioned",
+      "pathway-plans.objective-task-completed"
+    ]
+  },
+  {
+    "queueName": "payment-service",
+    "eventNames": [
+      "activities.activity-approved",
+      "assessments.assessment-scored",
+      "inductions.hub-induction-created",
+      "inductions.wing-induction-created",
+      "participants.participant-engaged",
+      "performance-management.outcome-quality-dip-sample-finalised",
+      "performance-management.outcome-quality-dip-sample-verifying",
+      "pr-is.pri-assigned",
+      "pr-is.pri-through-the-gate-completed",
+      "quality-assurance.enrolment-approved-at-qa"
+    ]
+  },
+  {
+    "queueName": "document-service",
+    "eventNames": [
+      "documents.export-document"
+    ]
+  },
+  {
+    "queueName": "telemetry-service",
+    "eventNames": [
+      "management-information.usage-tracked"
+    ]
+  }
+]
