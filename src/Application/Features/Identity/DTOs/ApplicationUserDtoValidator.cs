@@ -70,7 +70,7 @@ public class ApplicationUserDtoValidator : AbstractValidator<ApplicationUserDto>
         {
             notes.RuleFor(y => y.Message)
             .NotEmpty().WithMessage(_localizer["Message is required"])
-            .MaximumLength(255).WithMessage(_localizer["Message must be less than or equal to 255 characters"])
+            .MaximumLength(ValidationConstants.UserNoteLength).WithMessage(_localizer[$"Message must be less than or equal to {ValidationConstants.UserNoteLength} characters"])
             .Matches(ValidationConstants.Notes).WithMessage(_localizer[string.Format(ValidationConstants.NotesMessage, "Message")]);
         });
 

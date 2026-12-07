@@ -64,6 +64,7 @@ public static class ValidationConstants
     public const int RiskReferrerName = 200;
     
     public const int CallReferenceLength = 20;
+    public const int UserNoteLength = 255;
     public const int EmailAddressLength = 256;
     public const int MobileLength = 16;
     public const int ParticipantIdLength = 9;
