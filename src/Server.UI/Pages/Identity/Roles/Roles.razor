@@ -1,5 +1,6 @@
 ﻿@page "/identity/roles"
 @using LazyCache
+@using Cfo.Cats.Application.Features.Identity.Commands
 @using Cfo.Cats.Application.Features.Identity.DTOs
 @using Cfo.Cats.Application.Features.Identity.Queries
 @using Cfo.Cats.Domain.Identity
@@ -286,13 +287,10 @@
 
         if (!result!.Canceled)
         {
-            var applicationRole = new ApplicationRole
+            var state = await GetNewMediator().Send(new CreateRole.Command
             {
-                Name = model.Name,
-                Description = model.Description
-            };
-
-            var state = await _roleManager.CreateAsync(applicationRole);
+                Role = model
+            });
 
             if (state.Succeeded)
             {
@@ -301,7 +299,7 @@
             }
             else
             {
-                Snackbar.Add($"{string.Join(",", state.Errors.Select(x => x.Description).ToArray())}", Severity.Error);
+                Snackbar.Add(state.ErrorMessage, Severity.Error);
             }
         }
     }
@@ -317,21 +315,19 @@
         var result = await dialog.Result;
         if (!result!.Canceled)
         {
-            var role = await _roleManager.Roles.FirstOrDefaultAsync(r => r.Id == item.Id);
-            if (role is not null)
+            var state = await GetNewMediator().Send(new UpdateRole.Command
             {
-                role.Description = item.Description;
-                role.Name = item.Name;
-                var state = await _roleManager.UpdateAsync(role);
-                if (state.Succeeded)
-                {
-                    Snackbar.Add($"{ConstantString.UpdateSuccess}", Severity.Info);
-                    await OnRefresh();
-                }
-                else
-                {
-                    Snackbar.Add($"{string.Join(",", state.Errors.Select(x => x.Description).ToArray())}", Severity.Error);
-                }
+                Role = item
+            });
+
+            if (state.Succeeded)
+            {
+                Snackbar.Add($"{ConstantString.UpdateSuccess}", Severity.Info);
+                await OnRefresh();
+            }
+            else
+            {
+                Snackbar.Add(state.ErrorMessage, Severity.Error);
             }
         }
     }
@@ -513,17 +509,18 @@
         var result = await dialog.Result;
         if (!result!.Canceled)
         {
-            var deleteRoles = await _roleManager.Roles.Where(x => x.Id == dto.Id).ToListAsync();
-            foreach (var role in deleteRoles)
+            var deleteResult = await GetNewMediator().Send(new DeleteRole.Command
             {
-                var deleteResult = await _roleManager.DeleteAsync(role);
-                if (!deleteResult.Succeeded)
-                {
-                    Snackbar.Add($"{string.Join(",", deleteResult.Errors.Select(x => x.Description).ToArray())}", Severity.Error);
-                    return;
-                }
+                RoleId = dto.Id
+            });
+
+            if (deleteResult.Succeeded is false)
+            {
+                Snackbar.Add(deleteResult.ErrorMessage, Severity.Error);
+                return;
             }
 
+            _selectedItems.RemoveWhere(x => x.Id == dto.Id);
             Snackbar.Add($"{ConstantString.DeleteSuccess}", Severity.Info);
             await OnRefresh();
         }
@@ -531,28 +528,48 @@
 
     private async Task OnDeleteChecked()
     {
+        var rolesResult = await GetNewMediator().Send(new GetApplicationRoles.Query());
+        var existingRoleIds = rolesResult is { Succeeded: true, Data: not null }
+            ? rolesResult.Data.Select(x => x.Id).ToHashSet(StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
+
+        _selectedItems.RemoveWhere(x => string.IsNullOrWhiteSpace(x.Id) || existingRoleIds.Contains(x.Id) is false);
+
+        var selectedRoles = _selectedItems
+            .Where(x => string.IsNullOrWhiteSpace(x.Id) is false)
+            .DistinctBy(x => x.Id)
+            .ToList();
+
+        if (selectedRoles.Count == 0)
+        {
+            return;
+        }
+
         var deleteContent = ConstantString.DeleteConfirmation;
+        var roleNames = string.Join(", ", selectedRoles.Select(x => x.Name));
         var parameters = new DialogParameters<ConfirmationDialog>
         {
-            { x => x.ContentText, string.Format(deleteContent, _selectedItems.Count) }
+            { x => x.ContentText, string.Format(deleteContent, roleNames) }
         };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
         var dialog = await DialogService.ShowAsync<ConfirmationDialog>(ConstantString.DeleteConfirmationTitle, parameters, options);
         var result = await dialog.Result;
         if (!result!.Canceled)
         {
-            var deleteId = _selectedItems.Select(x => x.Id).ToArray();
-            var deleteRoles = await _roleManager.Roles.Where(x => deleteId.Contains(x.Id)).ToListAsync();
-            foreach (var role in deleteRoles)
+            foreach (var roleId in selectedRoles.Select(x => x.Id))
             {
-                var deleteResult = await _roleManager.DeleteAsync(role);
-                if (!deleteResult.Succeeded)
+                var deleteResult = await GetNewMediator().Send(new DeleteRole.Command
                 {
-                    Snackbar.Add($"{string.Join(",", deleteResult.Errors.Select(x => x.Description).ToArray())}", Severity.Error);
+                    RoleId = roleId
+                });
+                if (deleteResult.Succeeded is false)
+                {
+                    Snackbar.Add(deleteResult.ErrorMessage, Severity.Error);
                     return;
                 }
             }
 
+            _selectedItems.Clear();
             Snackbar.Add($"{ConstantString.DeleteSuccess}", Severity.Info);
             await OnRefresh();
         }
