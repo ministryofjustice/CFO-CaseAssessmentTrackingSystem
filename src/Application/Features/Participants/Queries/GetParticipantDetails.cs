@@ -10,7 +10,7 @@ public static class GetParticipantDetails
     [RequestAuthorize(Policy = SecurityPolicies.AuthorizedUser)]
     public class Query : ParticipantDetailsQuery<ParticipantHeaderDetailsDto>
     {
-
+        public bool IncludeDateOfBirthBeforeConsent { get; set; }
     }
     
     public class Handler(IUnitOfWork unitOfWork) : IQueryHandler<Query, Result<ParticipantHeaderDetailsDto>>
@@ -25,7 +25,9 @@ public static class GetParticipantDetails
                 {
                     FullName = p.FirstName + " " + p.LastName,
                     EnrolmentStatus = p.EnrolmentStatus!,
-                    DateOfBirth = p.DateOfBirth,
+                    DateOfBirth = request.IncludeDateOfBirthBeforeConsent || granted.Contains(p.ConsentStatus!)
+                        ? p.DateOfBirth
+                        : null,
                     EnrolmentLocation = p.EnrolmentLocation!.Name,
                     EnrolmentJustification = p.EnrolmentLocationJustification,
                     AssessmentJustification = p.AssessmentJustification,
