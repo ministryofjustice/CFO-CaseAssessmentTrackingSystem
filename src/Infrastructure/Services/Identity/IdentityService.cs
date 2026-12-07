@@ -45,14 +45,6 @@ public class IdentityService : IIdentityService
 
     private TimeSpan RefreshInterval => TimeSpan.FromMinutes(60);
 
-    public async Task<string?> GetUserNameAsync(string userId, CancellationToken cancellation = default)
-    {
-        var key = $"GetUserNameAsync:{userId}";
-        var user = await _fusionCache.GetOrSetAsync(key,
-             t => _userManager.Users.SingleOrDefaultAsync(u => u.Id == userId, cancellationToken: t), RefreshInterval, token: cancellation);
-        return user?.UserName;
-    }
-
     public string GetUserName(string userId)
     {
         var key = $"GetUserName-byId:{userId}";
@@ -82,38 +74,6 @@ public class IdentityService : IIdentityService
                    throw new NotFoundException(_localizer["User Not Found."]);
         var result = await _userManager.DeleteAsync(user);
         return result.ToApplicationResult();
-    }
-
-    public async Task<IDictionary<string, string?>> FetchUsers(string roleName,
-        CancellationToken cancellation = default)
-    {
-        var result = await _userManager.Users
-            .Where(x => x.UserRoles.Any(y => y.Role.Name == roleName))
-            .Include(x => x.UserRoles)
-            .ToDictionaryAsync(x => x.UserName!, y => y.DisplayName, cancellation);
-        return result;
-    }
-
-    public async Task UpdateLiveStatus(string userId, bool isLive, CancellationToken cancellation = default)
-    {
-        var user = await _userManager.Users.FirstOrDefaultAsync(x => x.Id == userId && x.IsLive != isLive, cancellationToken: cancellation);
-        if (user is not null)
-        {
-            user.IsLive = isLive;
-            await _userManager.UpdateAsync(user);
-            _userService.Refresh();
-        }
-    }
-
-    public async Task<ApplicationUserDto?> GetApplicationUserDto(string userName,
-        CancellationToken cancellation = default)
-    {
-        var key = GetApplicationUserCacheKey(userName);
-        var result = await _fusionCache.GetOrSetAsync(key,
-            _ =>  _userManager.Users.Where(x => x.UserName == userName).Include(x => x.UserRoles)
-                .ThenInclude(x => x.Role).ProjectTo<ApplicationUserDto>(_mapper.ConfigurationProvider)
-                .FirstOrDefaultAsync(cancellation), RefreshInterval, token: cancellation);
-        return result;
     }
 
     public async Task<List<ApplicationUserDto>?> GetUsers(string? tenantId, CancellationToken cancellation = default)
@@ -342,7 +302,4 @@ public class IdentityService : IIdentityService
         return updateResult.ToApplicationResult();
     }
 
-    public void RemoveApplicationUserCache(string userName) => _fusionCache.Remove(GetApplicationUserCacheKey(userName));
-
-    private string GetApplicationUserCacheKey(string userName) => $"GetApplicationUserDto:{userName}";
 }
