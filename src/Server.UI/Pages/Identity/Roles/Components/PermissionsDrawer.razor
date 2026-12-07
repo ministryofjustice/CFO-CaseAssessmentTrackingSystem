@@ -36,7 +36,13 @@
                     </CardHeaderContent>
                     <CardHeaderActions>
                         <MudTooltip Text="@L["Assign or Unassign all"]">
-                            <MudIconButton Disabled="@Waiting" Icon="@Icons.Material.Filled.AutoFixHigh" Color="Color.Default" OnClick="@(() => OnAssignAll(group))"/>
+                            <MudButton Disabled="@Waiting"
+                                       Variant="Variant.Outlined"
+                                       Size="Size.Small"
+                                       StartIcon="@Icons.Material.Filled.AutoFixHigh"
+                                       OnClick="@(() => OnAssignAll(group))">
+                                @L[GetAssignAllLabel(group)]
+                            </MudButton>
                         </MudTooltip>
                     </CardHeaderActions>
                 </MudCardHeader>
@@ -85,13 +91,32 @@
     private async Task OnAssignAll(string? groupName)
     {
         var list = new List<PermissionModel>();
-        foreach (var t in Permissions.Where(t => t.Group == groupName))
+        var groupPermissions = Permissions.Where(t => t.Group == groupName).ToList();
+        var shouldAssign = groupPermissions.Any(t => t.Assigned is false);
+
+        foreach (var permission in groupPermissions.Where(t => t.Assigned != shouldAssign))
         {
-            t.Assigned = !t.Assigned;
-            list.Add(t);
+            permission.Assigned = shouldAssign;
+            list.Add(permission);
+        }
+
+        if (list.Count == 0)
+        {
+            return;
         }
 
         await OnAssignAllChanged.InvokeAsync(list);
+    }
+
+    private string GetAssignAllLabel(string? groupName)
+    {
+        var groupPermissions = Permissions.Where(t => t.Group == groupName).ToList();
+        if (groupPermissions.Count == 0)
+        {
+            return "Assign all";
+        }
+
+        return groupPermissions.All(t => t.Assigned) ? "Unassign all" : "Assign all";
     }
 
 }
