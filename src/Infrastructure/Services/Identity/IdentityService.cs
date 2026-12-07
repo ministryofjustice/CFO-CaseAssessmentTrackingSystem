@@ -79,19 +79,21 @@ public class IdentityService : IIdentityService
     public async Task<List<ApplicationUserDto>?> GetUsers(string? tenantId, CancellationToken cancellation = default)
     {
         var key = $"GetApplicationUserDtoListWithTenantId:{tenantId}";
-        Func<string?, CancellationToken, Task<List<ApplicationUserDto>?>> getUsersByTenantId =
-            async (tenantId, token) =>
+
+        async Task<List<ApplicationUserDto>?> GetUsersByTenantIdAsync(string? requestedTenantId, CancellationToken token)
+        {
+            if (string.IsNullOrEmpty(requestedTenantId))
             {
-                if (string.IsNullOrEmpty(tenantId))
-                {
-                    return await _userManager.Users.Include(x => x.UserRoles).ThenInclude(x => x.Role)
-                        .ProjectTo<ApplicationUserDto>(_mapper.ConfigurationProvider).ToListAsync(cancellationToken: token);
-                }
-                return await _userManager.Users.Where(x => x.TenantId == tenantId).Include(x => x.UserRoles)
-                    .ThenInclude(x => x.Role)
+                return await _userManager.Users.Include(x => x.UserRoles).ThenInclude(x => x.Role)
                     .ProjectTo<ApplicationUserDto>(_mapper.ConfigurationProvider).ToListAsync(cancellationToken: token);
-            };
-        var result = await _fusionCache.GetOrSetAsync(key, _=>getUsersByTenantId(tenantId, cancellation), RefreshInterval, token: cancellation);
+            }
+
+            return await _userManager.Users.Where(x => x.TenantId == requestedTenantId).Include(x => x.UserRoles)
+                .ThenInclude(x => x.Role)
+                .ProjectTo<ApplicationUserDto>(_mapper.ConfigurationProvider).ToListAsync(cancellationToken: token);
+        }
+
+        var result = await _fusionCache.GetOrSetAsync(key, _ => GetUsersByTenantIdAsync(tenantId, cancellation), RefreshInterval, token: cancellation);
         return result;
     }
 
@@ -104,6 +106,45 @@ public class IdentityService : IIdentityService
             .ToArrayAsync(cancellationToken: cancellation);
 
         return Result<ApplicationRoleDto[]>.Success(roles);
+    }
+
+    public async Task<Result> CreateRoleAsync(ApplicationRoleDto roleDto, CancellationToken cancellation = default)
+    {
+        var applicationRole = new ApplicationRole
+        {
+            Name = roleDto.Name,
+            Description = roleDto.Description
+        };
+
+        var result = await _roleManager.CreateAsync(applicationRole);
+        return result.ToApplicationResult();
+    }
+
+    public async Task<Result> UpdateRoleAsync(ApplicationRoleDto roleDto, CancellationToken cancellation = default)
+    {
+        var role = await _roleManager.FindByIdAsync(roleDto.Id);
+        if (role is null)
+        {
+            return Result.Failure(_localizer["Role Not Found."]);
+        }
+
+        role.Name = roleDto.Name;
+        role.Description = roleDto.Description;
+
+        var result = await _roleManager.UpdateAsync(role);
+        return result.ToApplicationResult();
+    }
+
+    public async Task<Result> DeleteRoleAsync(string roleId, CancellationToken cancellation = default)
+    {
+        var role = await _roleManager.FindByIdAsync(roleId);
+        if (role is null)
+        {
+            return Result.Success();
+        }
+
+        var result = await _roleManager.DeleteAsync(role);
+        return result.ToApplicationResult();
     }
 
     public async Task<Result<string>> CreateUserAsync(ApplicationUserDto userDto, CancellationToken cancellation = default)
