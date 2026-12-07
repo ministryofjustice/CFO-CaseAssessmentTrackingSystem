@@ -10,9 +10,6 @@ public partial class OffLocDetails
     public string NomisNumber { get; set; } = null!;
 
     [Parameter]
-    public string? RecordIdentifier { get; set; }
-
-    [Parameter]
     public string? Justification { get; set; }
 
     // The audited query is only used by the advanced search; the participant page
@@ -23,8 +20,6 @@ public partial class OffLocDetails
             : new GetSentenceDataForAdvancedSearchQuery
             {
                 NomisNumber = NomisNumber,
-                RecordIdentifier = RecordIdentifier ?? string.Empty,
-                Justification = Justification,
-                CurrentUser = CurrentUser
+                Justification = Justification
             };
 }

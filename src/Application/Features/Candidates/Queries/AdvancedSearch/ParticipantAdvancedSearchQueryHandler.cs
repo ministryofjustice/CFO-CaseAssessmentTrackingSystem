@@ -7,7 +7,6 @@ namespace Cfo.Cats.Application.Features.Candidates.Queries.AdvancedSearch;
 public class ParticipantAdvancedSearchQueryHandler(
     ICandidateService candidateService,
     IUnitOfWork unitOfWork,
-    IPrivilegedSearchAuditWriter privilegedSearchAuditWriter,
     ILogger<ParticipantAdvancedSearchQueryHandler> logger)
     : IQueryHandler<ParticipantAdvancedSearchQuery, Result<ParticipantAdvancedSearchResult>>
 {
@@ -43,15 +42,7 @@ public class ParticipantAdvancedSearchQueryHandler(
         var warnings = new List<string>();
         var searchResultUpcis = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        await privilegedSearchAuditWriter.RecordAdvancedSearchAttemptAsync(
-            request.CurrentUser,
-            identifier,
-            request.Justification,
-            accessedCatsParticipantIds,
-            cancellationToken);
-        var userId = string.IsNullOrWhiteSpace(request.CurrentUser.UserId) ? Guid.Empty.ToString() : request.CurrentUser.UserId;
-
-        // DMS search requires last name and date of birth; without them only CATS is searched.
+        // DMS search requires        // DMS search requires last name and date of birth; without them only CATS is searched.
         List<string> upcis = [];
         var dmsSearched = false;
         if (!string.IsNullOrWhiteSpace(request.LastName) && request.DateOfBirth is not null)
@@ -158,11 +149,17 @@ public class ParticipantAdvancedSearchQueryHandler(
             }
         }
 
+        var userId = string.IsNullOrWhiteSpace(request.CurrentUser.UserId) ? Guid.Empty.ToString() : request.CurrentUser.UserId;
+
+        // CATS participants found via the DMS match (rather than by identifier) are not known to the pipeline
+        // audit, which links by identifier, so record their access here using the same audit trail.
         foreach (var participantId in pendingAccessAuditParticipantIds)
         {
             unitOfWork.DbContext.AccessAuditTrails.Add(
-                ParticipantAccessAuditTrail.Create(
+                ParticipantAccessAuditTrail.CreatePrivileged(
                     nameof(ParticipantAdvancedSearchQuery),
+                    identifier,
+                    request.Justification,
                     participantId,
                     userId));
         }
