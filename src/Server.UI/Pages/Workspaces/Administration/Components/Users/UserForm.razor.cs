@@ -100,9 +100,14 @@ public partial class UserForm
             yield break;
         }
 
-        if (notes.Length > 255)
+        if (notes.Length > ValidationConstants.UserNoteLength)
         {
-            yield return "Notes must be less than or equal to 255 characters";
+            yield return $"Notes must be less than or equal to {ValidationConstants.UserNoteLength} characters";
+        }
+
+        if (Regex.IsMatch(notes, ValidationConstants.Notes) is false)
+        {
+            yield return string.Format(ValidationConstants.NotesMessage, "Notes");
         }
     }
 
