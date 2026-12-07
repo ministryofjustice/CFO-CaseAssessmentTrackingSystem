@@ -4,8 +4,6 @@ using Cfo.Cats.Application.Common.Models;
 using Cfo.Cats.Application.Features.Candidates.DTOs;
 using Cfo.Cats.Application.Features.Candidates.Queries.AdvancedSearch;
 using Cfo.Cats.Application.Features.Candidates.Queries.Search;
-using Cfo.Cats.Domain.Entities;
-using Cfo.Cats.Domain.Entities.ManagementInformation;
 using Cfo.Cats.Domain.Common.Enums;
 using Cfo.Cats.Domain.Entities.Administration;
 using Cfo.Cats.Domain.Entities.Participants;
@@ -101,52 +99,6 @@ public class ParticipantAdvancedSearchQueryHandlerTests
         result.Data!.Results.ShouldBeEmpty();
         result.Data.DmsSearched.ShouldBeTrue();
         result.Data.Warning.ShouldBe("No participant found on CATS. DMS search could not be completed: DMS unavailable");
-    }
-
-    [Test]
-    public async Task Handle_WhenDmsSearchThrows_StillWritesUsageAudit()
-    {
-        await using var context = CreateContext();
-        var candidateService = new Mock<ICandidateService>();
-        candidateService
-            .Setup(x => x.SearchAsync(It.IsAny<CandidateSearchQuery>()))
-            .ThrowsAsync(new InvalidOperationException("DMS exploded"));
-
-        var handler = CreateHandler(context, candidateService);
-
-        await Should.ThrowAsync<InvalidOperationException>(() =>
-            handler.Handle(CreateQuery("AB1234567", "Person", DateOfBirth), CancellationToken.None));
-
-        var usageEvent = context.UsageEvents.Single();
-        usageEvent.Context.ShouldBe("identifier=AB1234567 | justification=CallRef123");
-    }
-
-    [Test]
-    public async Task Handle_WhenDmsSearchThrows_StillWritesCatsAccessAuditTrail()
-    {
-        await using var context = CreateContext();
-        var location = Location.Create("Test location", 0, LocationType.Community, "TEST", DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1));
-        context.Locations.Add(location);
-        await context.SaveChangesAsync();
-
-        var participant = Participant.CreateFrom("AB1234567", "Test", null, "Person", "Male", DateOfBirth, null, "Test", null, location.Id, null, null, null);
-        context.Participants.Add(participant);
-        await context.SaveChangesAsync();
-        context.ChangeTracker.Clear();
-
-        var candidateService = new Mock<ICandidateService>();
-        candidateService
-            .Setup(x => x.SearchAsync(It.IsAny<CandidateSearchQuery>()))
-            .ThrowsAsync(new InvalidOperationException("DMS exploded"));
-
-        var handler = CreateHandler(context, candidateService);
-
-        await Should.ThrowAsync<InvalidOperationException>(() =>
-            handler.Handle(CreateQuery("AB1234567", "Person", DateOfBirth), CancellationToken.None));
-
-        var accessAuditEntry = context.AccessAuditTrails.Single();
-        accessAuditEntry.ParticipantId.ShouldBe("AB1234567");
-        accessAuditEntry.RequestType.ShouldBe(nameof(ParticipantAdvancedSearchQuery));
     }
 
     [Test]
@@ -439,53 +391,6 @@ public class ParticipantAdvancedSearchQueryHandlerTests
         result.Data.Warning.ShouldBeNull();
     }
 
-    [Test]
-    public async Task Handle_WhenCatsParticipantsReturned_WritesAccessAuditTrails()
-    {
-        await using var context = CreateContext();
-        var location = Location.Create("Test location", 0, LocationType.Community, "TEST", DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1));
-        context.Locations.Add(location);
-        await context.SaveChangesAsync();
-
-        var participant = Participant.CreateFrom("AB1234567", "Test", null, "Person", "Male", DateOfBirth, null, "Test", null, location.Id, null, null, null);
-        context.Participants.Add(participant);
-        await context.SaveChangesAsync();
-        context.ChangeTracker.Clear();
-
-        var candidateService = new Mock<ICandidateService>(MockBehavior.Strict);
-        var handler = CreateHandler(context, candidateService);
-
-        var result = await handler.Handle(CreateQuery("AB1234567", null, null), CancellationToken.None);
-
-        result.Succeeded.ShouldBeTrue();
-        var accessAuditEntry = context.AccessAuditTrails.Single();
-        accessAuditEntry.ParticipantId.ShouldBe("AB1234567");
-        accessAuditEntry.RequestType.ShouldBe(nameof(ParticipantAdvancedSearchQuery));
-        accessAuditEntry.UserId.ShouldBe("test-user");
-        var usageEvent = context.UsageEvents.Single();
-        usageEvent.Context.ShouldBe("identifier=AB1234567 | justification=CallRef123");
-    }
-
-    [Test]
-    public async Task Handle_WhenAuditContextExceedsLimit_TruncatesContext()
-    {
-        await using var context = CreateContext();
-        var candidateService = new Mock<ICandidateService>(MockBehavior.Strict);
-        var handler = CreateHandler(context, candidateService);
-
-        var query = CreateQuery("AB1234567", null, null);
-        query.Justification = new string('A', 1000);
-
-        var result = await handler.Handle(query, CancellationToken.None);
-
-        result.Succeeded.ShouldBeTrue();
-        var usageEvent = context.UsageEvents.Single();
-        if (usageEvent.Context != null)
-        {
-            usageEvent.Context.Length.ShouldBeLessThanOrEqualTo(256);
-        }
-    }
-
     private static ParticipantAdvancedSearchQueryHandler CreateHandler(
         ApplicationDbContext context,
         Mock<ICandidateService> candidateService)
@@ -493,7 +398,6 @@ public class ParticipantAdvancedSearchQueryHandlerTests
         var dbContext = new Mock<IApplicationDbContext>();
         dbContext.SetupGet(x => x.Participants).Returns(context.Participants);
         dbContext.SetupGet(x => x.Locations).Returns(context.Locations);
-        dbContext.SetupGet(x => x.UsageEvents).Returns(context.UsageEvents);
         dbContext.SetupGet(x => x.AccessAuditTrails).Returns(context.AccessAuditTrails);
 
         var unitOfWork = new Mock<IUnitOfWork>();
@@ -502,47 +406,9 @@ public class ParticipantAdvancedSearchQueryHandlerTests
             .Setup(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()))
             .Returns<CancellationToken>(context.SaveChangesAsync);
 
-        var auditWriter = new Mock<IPrivilegedSearchAuditWriter>();
-        auditWriter
-            .Setup(x => x.RecordAdvancedSearchAttemptAsync(
-                It.IsAny<UserProfile>(),
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<IEnumerable<string>>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<UserProfile, string, string, IEnumerable<string>, CancellationToken>(async (user, identifier, justification, participantIds, ct) =>
-            {
-                var contextText = $"identifier={identifier.Trim().ToUpperInvariant()} | justification={justification.Trim()}";
-                if (contextText.Length > 256)
-                {
-                    contextText = contextText[..256];
-                }
-
-                context.UsageEvents.Add(UsageEvent.Create(
-                    "Search",
-                    "ParticipantAdvancedSearch",
-                    user.UserId,
-                    user.UserName,
-                    user.TenantId,
-                    contextText,
-                    DateTime.UtcNow));
-
-                var userId = string.IsNullOrWhiteSpace(user.UserId) ? Guid.Empty.ToString() : user.UserId;
-                foreach (var participantId in participantIds.Distinct(StringComparer.OrdinalIgnoreCase))
-                {
-                    context.AccessAuditTrails.Add(ParticipantAccessAuditTrail.Create(
-                        nameof(ParticipantAdvancedSearchQuery),
-                        participantId,
-                        userId));
-                }
-
-                await context.SaveChangesAsync(ct);
-            });
-
         return new ParticipantAdvancedSearchQueryHandler(
             candidateService.Object,
             unitOfWork.Object,
-            auditWriter.Object,
             NullLogger<ParticipantAdvancedSearchQueryHandler>.Instance);
     }
 

@@ -1,9 +1,11 @@
 CREATE TABLE [Audit].[AccessAuditTrail] (
     [Id]            INT            IDENTITY (1, 1) NOT NULL,
     [RequestType]   NVARCHAR (300) NOT NULL,
-    [ParticipantId] NVARCHAR (9)   NOT NULL,
+    [ParticipantId] NVARCHAR (9)   NULL,
     [UserId]        NVARCHAR (36)  NOT NULL,
-    [AccessDate]    DATETIME2 (7)  NOT NULL
+    [AccessDate]    DATETIME2 (7)  NOT NULL,
+    [Identifier]    NVARCHAR (50)  NULL,
+    [Justification] NVARCHAR (200) NULL
 );
 GO
 

@@ -2,36 +2,19 @@ using Cfo.Cats.Application.Features.Offloc.DTOs;
 
 namespace Cfo.Cats.Application.Features.Offloc.Queries.GetSentenceDataForAdvancedSearch;
 
-public class GetSentenceDataForAdvancedSearchQueryHandler(
-    IOfflocService offlocService,
-    IPrivilegedSearchAuditWriter privilegedSearchAuditWriter)
+// Auditing of this lookup (who, which NOMIS number, justification) is done by the pipeline
+// because the query implements IPrivilegedAuditableRequest.
+public class GetSentenceDataForAdvancedSearchQueryHandler(IOfflocService offlocService)
     : IQueryHandler<GetSentenceDataForAdvancedSearchQuery, Result<SentenceDataDto>>
 {
     public async Task<Result<SentenceDataDto>> Handle(
         GetSentenceDataForAdvancedSearchQuery request,
         CancellationToken cancellationToken)
     {
-        var nomisNumber = request.NomisNumber.Trim().ToUpperInvariant();
-        var recordIdentifier = string.IsNullOrWhiteSpace(request.RecordIdentifier)
-            ? nomisNumber
-            : request.RecordIdentifier.Trim().ToUpperInvariant();
-        var justification = string.IsNullOrWhiteSpace(request.Justification)
-            ? "not-provided"
-            : request.Justification.Trim();
+        var sentenceData = await offlocService.GetSentenceDataAsync(request.NomisNumber.Trim().ToUpperInvariant());
 
-        await privilegedSearchAuditWriter.RecordAdvancedSearchSentenceLookupAttemptAsync(
-            request.CurrentUser,
-            recordIdentifier,
-            nomisNumber,
-            justification,
-            cancellationToken);
-
-        var sentenceData = await offlocService.GetSentenceDataAsync(nomisNumber);
-        if (sentenceData is NotFoundResult<SentenceDataDto>)
-        {
-            return Result<SentenceDataDto>.Failure("No details found");
-        }
-
-        return sentenceData;
+        return sentenceData is NotFoundResult<SentenceDataDto>
+            ? Result<SentenceDataDto>.Failure("No details found")
+            : sentenceData;
     }
 }

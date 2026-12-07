@@ -5,10 +5,12 @@ using Cfo.Cats.Application.SecurityConstants;
 namespace Cfo.Cats.Application.Features.Offloc.Queries.GetSentenceDataForAdvancedSearch;
 
 [RequestAuthorize(Policy = SecurityPolicies.ParticipantAdvancedSearch)]
-public class GetSentenceDataForAdvancedSearchQuery : IQuery<Result<SentenceDataDto>>
+public class GetSentenceDataForAdvancedSearchQuery : IPrivilegedAuditableRequest<Result<SentenceDataDto>>
 {
     public string NomisNumber { get; set; } = string.Empty;
-    public string RecordIdentifier { get; set; } = string.Empty;
     public string Justification { get; set; } = string.Empty;
-    public required UserProfile CurrentUser { get; init; }
+
+    string IPrivilegedAuditableRequest<Result<SentenceDataDto>>.Identifier() => NomisNumber;
+
+    string IPrivilegedAuditableRequest<Result<SentenceDataDto>>.Justification() => Justification;
 }

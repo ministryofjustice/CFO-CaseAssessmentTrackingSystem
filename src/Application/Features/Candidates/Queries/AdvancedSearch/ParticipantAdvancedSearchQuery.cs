@@ -4,7 +4,7 @@ using Cfo.Cats.Application.SecurityConstants;
 namespace Cfo.Cats.Application.Features.Candidates.Queries.AdvancedSearch;
 
 [RequestAuthorize(Policy = SecurityPolicies.ParticipantAdvancedSearch)]
-public class ParticipantAdvancedSearchQuery : IQuery<Result<ParticipantAdvancedSearchResult>>
+public class ParticipantAdvancedSearchQuery : IPrivilegedAuditableRequest<Result<ParticipantAdvancedSearchResult>>
 {
     /// <summary>
     /// A CATS Id, NOMIS number or NDelius CRN.
@@ -27,4 +27,8 @@ public class ParticipantAdvancedSearchQuery : IQuery<Result<ParticipantAdvancedS
     public string Justification { get; set; } = string.Empty;
 
     public required UserProfile CurrentUser { get; init; }
+
+    string IPrivilegedAuditableRequest<Result<ParticipantAdvancedSearchResult>>.Identifier() => Identifier ?? string.Empty;
+
+    string IPrivilegedAuditableRequest<Result<ParticipantAdvancedSearchResult>>.Justification() => Justification;
 }
