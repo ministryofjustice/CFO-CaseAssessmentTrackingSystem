@@ -1,36 +1,26 @@
 ﻿using Cfo.Cats.Application.Features.Tenants.DTOs;
+using Cfo.Cats.Application.Common.Interfaces.MultiTenant;
 
 namespace Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 
 public class GetAllTenantsQueryHandler : IQueryHandler<GetAllTenantsQuery, Result<IEnumerable<TenantDto>>>
 {
-    private readonly IStringLocalizer<GetAllTenantsQueryHandler> localizer;
-    private readonly IMapper mapper;
-    private readonly IUnitOfWork unitOfWork;
+    private readonly ITenantService _tenantService;
 
-    public GetAllTenantsQueryHandler(
-        IUnitOfWork unitOfWork,
-        IMapper mapper,
-        IStringLocalizer<GetAllTenantsQueryHandler> localizer
-    )
-    {
-        this.unitOfWork = unitOfWork;
-        this.mapper = mapper;
-        this.localizer = localizer;
-    }
+    public GetAllTenantsQueryHandler(ITenantService tenantService) => _tenantService = tenantService;
 
-    public async Task<Result<IEnumerable<TenantDto>>> Handle(
+    public Task<Result<IEnumerable<TenantDto>>> Handle(
         GetAllTenantsQuery request,
         CancellationToken cancellationToken
     )
     {
-        var data = await unitOfWork.DbContext.Tenants
-            .Where(t => t.Id.StartsWith(request.UserProfile!.TenantId!))
-            .OrderBy(x => x.Id)
-            .ProjectTo<TenantDto>(mapper.ConfigurationProvider)
-            .ToListAsync(cancellationToken);
+        IEnumerable<TenantDto> data = [];
+        if (string.IsNullOrWhiteSpace(request.UserProfile?.TenantId) is false)
+        {
+            data = _tenantService.GetVisibleTenants(request.UserProfile.TenantId);
+        }
         
-        return Result<IEnumerable<TenantDto>>.Success(data);
+        return Task.FromResult(Result<IEnumerable<TenantDto>>.Success(data));
         
     }
 }

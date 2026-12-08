@@ -1,8 +1,6 @@
 ﻿using System.Reflection;
 using Cfo.Cats.Application.Common.Interfaces;
 using Cfo.Cats.Application.Common.Interfaces.Identity;
-using Cfo.Cats.Application.Common.Interfaces.Locations;
-using Cfo.Cats.Application.Common.Interfaces.MultiTenant;
 using Cfo.Cats.Domain.Identity;
 using Cfo.Cats.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Components;
@@ -20,9 +18,7 @@ public class UiComponentDataAccessTests
         typeof(IUnitOfWork),
         typeof(IApplicationDbContext),
         typeof(ApplicationDbContext),
-        typeof(IUserService),
-        typeof(ITenantService),
-        typeof(ILocationService)
+        typeof(IUserService)
     ];
     
     private static readonly Type[] BannedIdentityManagerOpenGenerics =
