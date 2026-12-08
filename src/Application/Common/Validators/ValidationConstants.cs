@@ -42,7 +42,7 @@ public static class ValidationConstants
     public const int PicklistTextLength = 200;
 
     public const string NameCompliantWithDMS = @"^[\p{L}\s\-'’]+$";
-    public const string NameCompliantWithDMSMessage = "{0} must contain only alphanumeric, spaces, ', ’ or -";
+    public const string NameCompliantWithDMSMessage = "{0} must contain only letters, spaces, ', ’ or -";
       
     public const string SortDirection = @"^(?i)(ascending|descending|asc|desc)$";
     public const string SortDirectionMessage = "Invalid value for sort order";
