@@ -9,7 +9,7 @@ public class RecordActivityReturnedFeedbackConsumer(IUnitOfWork unitOfWork, ILog
 {
     public async Task Handle(ActivityTransitionedIntegrationEvent context)
     {
-        logger.LogInformation("RecordActivityReturnedFeedbackConsumer received event for ActivityId: {ActivityId}, From: {From}, To: {To}", 
+        logger.LogDebug("RecordActivityReturnedFeedbackConsumer received event for ActivityId: {ActivityId}, From: {From}, To: {To}", 
             context.ActivityId, context.From, context.To);
 
         if (context.From != ActivityStatus.SubmittedToAuthorityStatus.Name || 
@@ -42,12 +42,12 @@ public class RecordActivityReturnedFeedbackConsumer(IUnitOfWork unitOfWork, ILog
         
         if (!activity.Definition.RequiresQa)
         {
-            logger.LogInformation("Skipping: ActivityDefinition {ActivityDefinition} does not require QA for ActivityId: {ActivityId}", 
+            logger.LogDebug("Skipping: ActivityDefinition {ActivityDefinition} does not require QA for ActivityId: {ActivityId}", 
                 activity.Definition.Name, context.ActivityId);
             return;            
         }
 
-        logger.LogInformation("Processing activity {ActivityId} of type {Type} for participant {ParticipantId}", 
+        logger.LogDebug("Processing activity {ActivityId} of type {Type} for participant {ParticipantId}", 
             activity.Id, activity.Type.Value, activity.ParticipantId);
 
         var qa2Record = await (
@@ -121,11 +121,11 @@ public class RecordActivityReturnedFeedbackConsumer(IUnitOfWork unitOfWork, ILog
 
         if (latestRecord == null)
         {
-            logger.LogInformation("No QA2 or Escalation records found for ActivityId: {ActivityId}", context.ActivityId);
+            logger.LogDebug("No QA2 or Escalation records found for ActivityId: {ActivityId}", context.ActivityId);
             return;
         }
 
-        logger.LogInformation("Found latest record from {Queue} queue for ActivityId: {ActivityId}", latestRecord.Queue, context.ActivityId);
+        logger.LogDebug("Found latest record from {Queue} queue for ActivityId: {ActivityId}", latestRecord.Queue, context.ActivityId);
 
         var contract = await (
             from c in dbContext.Contracts
@@ -136,7 +136,7 @@ public class RecordActivityReturnedFeedbackConsumer(IUnitOfWork unitOfWork, ILog
 
         if (string.IsNullOrEmpty(contract))
         {
-            logger.LogWarning("Contract not found for TenantId: {TenantId}", latestRecord.TenantId);
+            logger.LogDebug("Contract not found for TenantId: {TenantId}", latestRecord.TenantId);
             return;
         }
 
@@ -148,7 +148,7 @@ public class RecordActivityReturnedFeedbackConsumer(IUnitOfWork unitOfWork, ILog
 
         if (exists)
         {
-            logger.LogInformation("ProviderFeedbackActivity already exists for QueueEntryId: {QueueEntryId}, NoteId: {NoteId}", 
+            logger.LogDebug("ProviderFeedbackActivity already exists for QueueEntryId: {QueueEntryId}, NoteId: {NoteId}", 
                 latestRecord.QueueEntryId, latestRecord.NoteId);
             return;
         }
@@ -190,7 +190,7 @@ public class RecordActivityReturnedFeedbackConsumer(IUnitOfWork unitOfWork, ILog
         dbContext.ProviderFeedbackActivities.Add(feedback);
         await unitOfWork.SaveChangesAsync();
         
-        logger.LogInformation("Successfully created ProviderFeedbackActivity for ActivityId: {ActivityId}, Queue: {Queue}", 
+        logger.LogDebug("Successfully created ProviderFeedbackActivity for ActivityId: {ActivityId}, Queue: {Queue}", 
             context.ActivityId, latestRecord.Queue);
     }
 }

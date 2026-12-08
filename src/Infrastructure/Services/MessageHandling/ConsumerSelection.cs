@@ -71,7 +71,7 @@ internal sealed class ConsumerSelectionLogger(ILogger<ConsumerSelectionLogger> l
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        logger.LogInformation(
+        logger.LogDebug(
             "Message consumers enabled: {Enabled}; disabled: {Disabled}",
             string.Join(", ", ConsumerNames.All.Where(enabled.Contains)),
             string.Join(", ", ConsumerNames.All.Where(n => !enabled.Contains(n))));

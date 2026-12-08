@@ -57,7 +57,7 @@ public class CachingTargetsProvider(
 
     public void Refresh()
     {
-        logger.LogInformation("Clearing targets cache");
+        logger.LogDebug("Clearing targets cache");
         cache.Remove(Tag);
     }
 
