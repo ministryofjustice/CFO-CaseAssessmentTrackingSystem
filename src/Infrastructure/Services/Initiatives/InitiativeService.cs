@@ -28,7 +28,7 @@ public class InitiativeService(IServiceScopeFactory scopeFactory, ILogger<Initia
 
     public void Refresh()
     {
-        logger.LogInformation("Refresh of InitiativeService called, ignored as this is the non-caching service");
+        logger.LogDebug("Refresh of InitiativeService called, ignored as this is the non-caching service");
         OnChange?.Invoke();
     }
 

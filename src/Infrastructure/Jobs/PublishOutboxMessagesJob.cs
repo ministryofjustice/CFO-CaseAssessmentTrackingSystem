@@ -37,7 +37,7 @@ public class PublishOutboxMessagesJob(IUnitOfWork unitOfWork, ILogger<PublishOut
         if (await Semaphore.WaitAsync(TimeSpan.Zero, cancellationToken) == false)
         {
             // Job is already running, skip this execution
-            logger.LogInformation($"Quartz Job - {Key}: is already running. Skipping this call");
+            logger.LogWarning($"Quartz Job - {Key}: is already running. Skipping this call");
             return;
         }
 

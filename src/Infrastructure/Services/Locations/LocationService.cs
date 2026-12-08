@@ -46,7 +46,7 @@ public class LocationService(IServiceScopeFactory scopeFactory, ILogger<Location
 
     public void Refresh()
     {
-        logger.LogInformation("Refresh of LocationService called, ignored as this is the none caching service");
+        logger.LogDebug("Refresh of LocationService called, ignored as this is the none caching service");
         OnChange?.Invoke();
     }
 
