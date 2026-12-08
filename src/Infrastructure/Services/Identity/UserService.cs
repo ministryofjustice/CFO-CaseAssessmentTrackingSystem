@@ -71,7 +71,7 @@ public class UserService(IMapper mapper, IServiceScopeFactory scopeFactory, ILog
    
     public void Refresh()
     {
-        logger.LogInformation("Refresh of UserService called, ignored as this is the none caching service");
+        logger.LogDebug("Refresh of UserService called, ignored as this is the none caching service");
         OnChange?.Invoke();
     }
 }

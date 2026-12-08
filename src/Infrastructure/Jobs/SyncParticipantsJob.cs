@@ -35,7 +35,7 @@ public class SyncParticipantsJob(
         if (await _semaphore.WaitAsync(TimeSpan.Zero, cancellationToken) == false)
         {
             // Job is already running, skip this execution
-            logger.LogInformation("Quartz Job - {Key}: is already running. Skipping this call", Key.Name);
+            logger.LogWarning("Quartz Job - {Key}: is already running. Skipping this call", Key.Name);
             return;
         }
 
@@ -54,6 +54,9 @@ public class SyncParticipantsJob(
                 // but that is a wider architectural problem.
                 await bus.Publish( participant );
             }
+
+            logger.LogInformation("Sent request to sync {Participants} participants", participants.Length);
+
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -9,7 +9,7 @@ public class RecordEnrolmentReturnedFeedbackConsumer(IUnitOfWork unitOfWork, ILo
 {
     public async Task Handle(ParticipantTransitionedIntegrationEvent context)
     {
-        logger.LogInformation("RecordEnrolmentReturnedFeedbackConsumer received event for ParticipantId: {ParticipantId}, From: {From}, To: {To}", 
+        logger.LogDebug("RecordEnrolmentReturnedFeedbackConsumer received event for ParticipantId: {ParticipantId}, From: {From}, To: {To}", 
             context.ParticipantId, context.From, context.To);
 
         if (context.From != EnrolmentStatus.SubmittedToAuthorityStatus.Name || 
@@ -98,11 +98,11 @@ public class RecordEnrolmentReturnedFeedbackConsumer(IUnitOfWork unitOfWork, ILo
 
         if (latestRecord == null)
         {
-            logger.LogInformation("No QA2 or Escalation records found for ParticipantId: {ParticipantId}", context.ParticipantId);
+            logger.LogDebug("No QA2 or Escalation records found for ParticipantId: {ParticipantId}", context.ParticipantId);
             return;
         }
 
-        logger.LogInformation("Found latest record from {Queue} queue for ParticipantId: {ParticipantId}", latestRecord.Queue, context.ParticipantId);
+        logger.LogDebug("Found latest record from {Queue} queue for ParticipantId: {ParticipantId}", latestRecord.Queue, context.ParticipantId);
 
         var contract = await (
             from p in dbContext.Participants
@@ -126,7 +126,7 @@ public class RecordEnrolmentReturnedFeedbackConsumer(IUnitOfWork unitOfWork, ILo
 
         if (exists)
         {
-            logger.LogInformation("ProviderFeedbackEnrolment already exists for QueueEntryId: {QueueEntryId}, NoteId: {NoteId}", 
+            logger.LogDebug("ProviderFeedbackEnrolment already exists for QueueEntryId: {QueueEntryId}, NoteId: {NoteId}", 
                 latestRecord.QueueEntryId, latestRecord.NoteId);
             return;
         }
@@ -164,7 +164,7 @@ public class RecordEnrolmentReturnedFeedbackConsumer(IUnitOfWork unitOfWork, ILo
         dbContext.ProviderFeedbackEnrolments.Add(feedback);
         await unitOfWork.SaveChangesAsync();
         
-        logger.LogInformation("Successfully created ProviderFeedbackEnrolment for ParticipantId: {ParticipantId}, Queue: {Queue}", 
+        logger.LogDebug("Successfully created ProviderFeedbackEnrolment for ParticipantId: {ParticipantId}, Queue: {Queue}", 
             context.ParticipantId, latestRecord.Queue);
     }
 }
