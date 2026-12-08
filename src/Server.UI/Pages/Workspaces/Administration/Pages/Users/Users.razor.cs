@@ -295,7 +295,7 @@ public partial class Users
         Snackbar.Add($"{L["New user created successfully."]}", Severity.Info);
         await AssignRolesToUser(applicationUser, model.AssignedRoles);
 
-        Logger.LogInformation("Create a user succeeded. Username: {@UserName:l}, UserId: {@UserId}",
+        Logger.LogDebug("Create a user succeeded. Username: {@UserName:l}, UserId: {@UserId}",
             applicationUser.UserName, applicationUser.Id);
         UserService.Refresh();
         await OnRefresh();

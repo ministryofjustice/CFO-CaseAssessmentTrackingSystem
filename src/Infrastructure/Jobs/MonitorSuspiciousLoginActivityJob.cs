@@ -60,7 +60,7 @@ public class MonitorSuspiciousLoginActivityJob(
             var windowSeconds = Math.Max(1, settings.EvaluationWindowSeconds);
             var windowStart = DateTime.Now.AddSeconds(-windowSeconds);
 
-            logger.LogInformation(
+            logger.LogDebug(
                 "Starting suspicious login activity check. Threshold={Threshold} failed attempts within {WindowSeconds}s window",
                 threshold, windowSeconds);
 
@@ -177,7 +177,7 @@ public class MonitorSuspiciousLoginActivityJob(
             }
             else
             {
-                logger.LogInformation("No suspicious login activity detected");
+                logger.LogDebug("No suspicious login activity detected");
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -207,7 +207,7 @@ public class MonitorSuspiciousLoginActivityJob(
 
             if (recipients.Length == 0)
             {
-                logger.LogInformation("Suspicious login activity detected but no distribution list is configured; skipping email alert");
+                logger.LogWarning("Suspicious login activity detected but no distribution list is configured; skipping email alert");
                 return;
             }
 

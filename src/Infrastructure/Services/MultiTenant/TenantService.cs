@@ -31,7 +31,7 @@ public class TenantService(IServiceScopeFactory scopeFactory, IMapper mapper, IL
     public event Action? OnChange;
     public void Refresh()
     {
-        logger.LogInformation("Refresh of TenantService called, ignored as this is the none caching service");
+        logger.LogDebug("Refresh of TenantService called, ignored as this is the none caching service");
         OnChange?.Invoke();
     }
 
