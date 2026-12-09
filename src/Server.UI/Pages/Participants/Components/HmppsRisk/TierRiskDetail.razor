@@ -1,6 +1,6 @@
 @using Cfo.Cats.Application.Features.HmppsExternalApi.DTOs
 @using Humanizer
-@using static Cfo.Cats.Server.UI.Pages.Risk.RiskComponents.HmppsRiskDisplay
+@using static Cfo.Cats.Server.UI.Pages.Participants.Components.HmppsRisk.HmppsRiskDisplay
 @inherits CatsComponent<TierDetailsDto>
 
 @if (Loading)
@@ -77,32 +77,6 @@ else if (Data is not null)
                     @if (InactiveFlags.Any())
                     {
                         <MudText Typo="Typo.caption" Class="d-block mt-2">Not registered: @string.Join(", ", InactiveFlags)</MudText>
-                    }
-                </MudCardContent>
-            </MudCard>
-
-            <MudCard Outlined="true" Class="mb-3">
-                <MudCardHeader>
-                    <CardHeaderContent>
-                        <MudText Typo="Typo.h6">Risk predictor scores</MudText>
-                    </CardHeaderContent>
-                    <CardHeaderActions>
-                        <MudButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.OpenInNew" OnClick="ShowCalculation">View tier calculation</MudButton>
-                    </CardHeaderActions>
-                </MudCardHeader>
-                <MudCardContent Class="pt-0">
-                    @if (PredictorAlerts.Any())
-                    {
-                        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
-                            @foreach (var (label, band) in PredictorAlerts)
-                            {
-                                <MudAlert Severity="@BandSeverity(band)" Dense="true">@label <b>@Humanise(band)</b></MudAlert>
-                            }
-                        </MudStack>
-                    }
-                    else
-                    {
-                        <MudText Typo="Typo.body2">There are no OASys risk predictor scores.</MudText>
                     }
                 </MudCardContent>
             </MudCard>

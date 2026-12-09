@@ -1,8 +1,8 @@
 using Cfo.Cats.Application.Features.HmppsExternalApi.DTOs;
 using Cfo.Cats.Application.Features.HmppsExternalApi.Queries;
-using static Cfo.Cats.Server.UI.Pages.Risk.RiskComponents.HmppsRiskDisplay;
+using static Cfo.Cats.Server.UI.Pages.Participants.Components.HmppsRisk.HmppsRiskDisplay;
 
-namespace Cfo.Cats.Server.UI.Pages.Risk.RiskComponents;
+namespace Cfo.Cats.Server.UI.Pages.Participants.Components.HmppsRisk;
 
 public partial class ArnsRiskDetail : CatsComponent<RisksDto>
 {

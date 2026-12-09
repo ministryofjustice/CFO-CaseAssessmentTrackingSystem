@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace Cfo.Cats.Server.UI.Pages.Risk.RiskComponents;
+namespace Cfo.Cats.Server.UI.Pages.Participants.Components.HmppsRisk;
 
 /// <summary>
 /// Shared formatting for HMPPS risk data (ARNS / Tier), so levels and bands are presented consistently.

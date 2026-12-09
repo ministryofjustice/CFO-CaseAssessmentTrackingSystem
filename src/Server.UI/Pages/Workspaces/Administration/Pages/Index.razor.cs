@@ -74,9 +74,7 @@ public partial class Index
 
             if (Config.IsFeatureEnabled(FeatureSections.HmppsExternalApi))
             {
-                links.Add(AdministrationLinks.HmppsRisk);
                 links.Add(AdministrationLinks.HmppsPerson);
-                links.Add(AdministrationLinks.HmppsTier);
             }
         }
         

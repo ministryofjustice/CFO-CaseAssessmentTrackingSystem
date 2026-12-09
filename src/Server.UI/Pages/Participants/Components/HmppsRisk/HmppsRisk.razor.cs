@@ -3,7 +3,7 @@ using Cfo.Cats.Application.Features.Participants.DTOs;
 using Cfo.Cats.Application.Features.Participants.Queries;
 using Cfo.Cats.Domain.Common.Enums;
 
-namespace Cfo.Cats.Server.UI.Pages.Risk.RiskComponents;
+namespace Cfo.Cats.Server.UI.Pages.Participants.Components.HmppsRisk;
 
 public partial class HmppsRisk : CatsComponent<ParticipantIdentifierDto[]>
 {
