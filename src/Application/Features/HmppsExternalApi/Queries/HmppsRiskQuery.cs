@@ -1,5 +1,9 @@
 using Cfo.Cats.Application.Common.Configuration;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Cfo.Cats.Application.Common.Validators;
+using Cfo.Cats.Application.Features.HmppsExternalApi.Caching;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -29,6 +33,11 @@ public abstract class HmppsRiskQueryHandler<TQuery, TData>(
 {
     protected abstract Task<Result<TData>> FetchAsync(IHmppsExternalApiService service, string crn, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Override to cache successful responses in the database. Null (the default) means every request calls the API.
+    /// </summary>
+    protected virtual HmppsCachePolicy? CachePolicy => null;
+
     public async Task<Result<TData>> Handle(TQuery request, CancellationToken cancellationToken)
     {
         if (configuration.GetFeature(FeatureSections.HmppsRisk).IsEnabledForTenant(currentUserService.TenantId) is false)
@@ -56,7 +65,78 @@ public abstract class HmppsRiskQueryHandler<TQuery, TData>(
             return Result<TData>.Failure("The requested record is not associated with this participant.");
         }
 
-        return await FetchAsync(service, request.Crn, cancellationToken);
+        var policy = CachePolicy;
+
+        if (policy is null)
+        {
+            return await FetchAsync(service, request.Crn, cancellationToken);
+        }
+
+        var cached = await GetCachedAsync(policy, request.Crn, cancellationToken);
+
+        if (cached is not null)
+        {
+            return Result<TData>.Success(cached);
+        }
+
+        var result = await FetchAsync(service, request.Crn, cancellationToken);
+
+        if (result.Succeeded && result.Data is not null)
+        {
+            await StoreAsync(policy, request.Crn, result.Data, cancellationToken);
+        }
+
+        return result;
+    }
+
+    private async Task<TData?> GetCachedAsync(HmppsCachePolicy policy, string crn, CancellationToken cancellationToken)
+    {
+        var latest = await unitOfWork.DbContext.HmppsCachedResponses
+            .AsNoTracking()
+            .Where(c => c.Crn == crn && c.Endpoint == policy.Endpoint && c.IsValid)
+            .OrderByDescending(c => c.FetchedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (latest is null || (policy.MaxAge is { } maxAge && latest.LastVerifiedAtUtc < DateTime.UtcNow - maxAge))
+        {
+            return default;
+        }
+
+        return JsonSerializer.Deserialize<TData>(latest.Payload);
+    }
+
+    private async Task StoreAsync(HmppsCachePolicy policy, string crn, TData data, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Serialize(data);
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
+
+        var rows = unitOfWork.DbContext.HmppsCachedResponses;
+
+        var latest = await rows
+            .Where(c => c.Crn == crn && c.Endpoint == policy.Endpoint)
+            .OrderByDescending(c => c.FetchedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        // Unchanged content is not a new version: just confirm (or revive) the existing row.
+        if (latest?.ContentHash == hash)
+        {
+            latest.Verify();
+        }
+        else
+        {
+            // Superseded responses are kept, marked invalid.
+            await unitOfWork.DbContext.InvalidateHmppsCacheAsync(crn, policy.Endpoint, cancellationToken);
+
+            rows.Add(new HmppsCachedResponse
+            {
+                Crn = crn,
+                Endpoint = policy.Endpoint,
+                Payload = payload,
+                ContentHash = hash
+            });
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }
 

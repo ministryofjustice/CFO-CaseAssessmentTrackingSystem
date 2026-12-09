@@ -1,4 +1,5 @@
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.HmppsExternalApi.Caching;
 using Cfo.Cats.Application.Features.HmppsExternalApi.DTOs;
 using Cfo.Cats.Application.SecurityConstants;
 using Microsoft.Extensions.Configuration;
@@ -24,6 +25,8 @@ public static class GetTierDetails
         IServiceProvider serviceProvider)
         : HmppsRiskQueryHandler<Query, TierDetailsDto>(unitOfWork, currentUserService, configuration, serviceProvider)
     {
+        protected override HmppsCachePolicy? CachePolicy => new("tier-details", TimeSpan.FromDays(1));
+
         protected override Task<Result<TierDetailsDto>> FetchAsync(IHmppsExternalApiService service, string crn, CancellationToken cancellationToken)
             => service.GetTierDetailsAsync(crn, cancellationToken);
     }

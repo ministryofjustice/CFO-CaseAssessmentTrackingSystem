@@ -1,0 +1,4 @@
+CREATE SCHEMA [Hmpps]
+    AUTHORIZATION [dbo];
+GO
+

@@ -92,6 +92,7 @@ public interface IApplicationDbContext
     DbSet<ActivityEscalationQueueEntry> ActivityEscalationQueue { get; }
 
     DbSet<OutboxMessage> OutboxMessages { get; }
+    DbSet<Cfo.Cats.Application.Features.HmppsExternalApi.Caching.HmppsCachedResponse> HmppsCachedResponses { get; }
 
     DbSet<EnrolmentPayment> EnrolmentPayments { get; }
     DbSet<InductionPayment> InductionPayments { get; }

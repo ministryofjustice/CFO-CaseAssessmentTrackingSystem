@@ -100,6 +100,7 @@ public class ApplicationDbContext
     public DbSet<ActivityQa2QueueEntry> ActivityQa2Queue => Set<ActivityQa2QueueEntry>();
     public DbSet<ActivityEscalationQueueEntry> ActivityEscalationQueue => Set<ActivityEscalationQueueEntry>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<Cfo.Cats.Application.Features.HmppsExternalApi.Caching.HmppsCachedResponse> HmppsCachedResponses => Set<Cfo.Cats.Application.Features.HmppsExternalApi.Caching.HmppsCachedResponse>();
 
     public DbSet<EnrolmentPayment> EnrolmentPayments => Set<EnrolmentPayment>();
     public DbSet<InductionPayment> InductionPayments => Set<InductionPayment>();
