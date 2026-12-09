@@ -14,10 +14,15 @@ public class RisksDto
 
 public class RiskToSelfDto
 {
+    [Description("Suicide")]
     public RiskDetailDto? Suicide { get; init; }
+    [Description("Self-harm")]
     public RiskDetailDto? SelfHarm { get; init; }
+    [Description("Coping in custody")]
     public RiskDetailDto? Custody { get; init; }
+    [Description("Coping in a hostel")]
     public RiskDetailDto? HostelSetting { get; init; }
+    [Description("Vulnerability")]
     public RiskDetailDto? Vulnerability { get; init; }
 }
 
@@ -27,10 +32,7 @@ public class RiskToSelfDto
 public class RiskDetailDto
 {
     public string? Risk { get; init; }
-    public string? Previous { get; init; }
-    public string? PreviousConcernsText { get; init; }
     public string? Current { get; init; }
-    public string? CurrentConcernsText { get; init; }
 }
 
 /// <summary>
@@ -38,9 +40,11 @@ public class RiskDetailDto
 /// </summary>
 public class OtherRisksDto
 {
-    public string? EscapeOrAbscond { get; init; }
+    [Description("Control issues / disruptive behaviour")]
     public string? ControlIssuesDisruptiveBehaviour { get; init; }
+    [Description("Breach of trust")]
     public string? BreachOfTrust { get; init; }
+    [Description("Risk to other prisoners")]
     public string? RiskToOtherPrisoners { get; init; }
 }
 

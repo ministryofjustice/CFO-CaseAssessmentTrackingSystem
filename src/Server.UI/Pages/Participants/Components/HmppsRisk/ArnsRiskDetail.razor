@@ -74,28 +74,11 @@ else if (Data is not null)
                         <MudCardContent Class="pt-0">
                             <MudSimpleTable Dense="true" Elevation="0">
                                 <tbody>
-                                    @foreach (var concern in RiskToThemselves)
+                                    @foreach (var (label, value) in RiskToThemselves)
                                     {
                                         <tr>
-                                            <td style="width:30%">@concern.Label</td>
-                                            <td>
-                                                @if (concern.Notes.Count == 0)
-                                                {
-                                                    <span>@concern.Summary</span>
-                                                }
-                                                else
-                                                {
-                                                    <MudExpansionPanels Elevation="0" Dense="true">
-                                                        <MudExpansionPanel Text="@concern.Summary" Gutters="false">
-                                                            @foreach (var (heading, text) in concern.Notes)
-                                                            {
-                                                                <MudText Typo="Typo.subtitle2" Class="mt-2">@heading</MudText>
-                                                                <MudText Typo="Typo.body2" Style="white-space: pre-line">@text</MudText>
-                                                            }
-                                                        </MudExpansionPanel>
-                                                    </MudExpansionPanels>
-                                                }
-                                            </td>
+                                            <td style="width:30%">@label</td>
+                                            <td><MudChip T="string" Size="Size.Small" Color="@AnswerColor(value)" Disabled="@(value is null)">@AnswerText(value)</MudChip></td>
                                         </tr>
                                     }
                                 </tbody>
