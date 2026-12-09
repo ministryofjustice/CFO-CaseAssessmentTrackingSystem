@@ -47,18 +47,4 @@ public partial class TierRiskDetail : CatsComponent<TierDetailsDto>
             return parts.Length > 0 ? string.Join("/", parts) : null;
         }
     }
-
-    private IEnumerable<(string Label, bool? Value)> RegistrationFlags =>
-    [
-        ("Lifer/IPP", Data?.Data?.DeliusInputs?.Registrations?.HasLiferIpp),
-        ("Domestic abuse", Data?.Data?.DeliusInputs?.Registrations?.HasDomesticAbuse),
-        ("Stalking", Data?.Data?.DeliusInputs?.Registrations?.HasStalking),
-        ("Child protection", Data?.Data?.DeliusInputs?.Registrations?.HasChildProtection),
-        ("IOM nominal", Data?.Data?.DeliusInputs?.Registrations?.HasIomNominal),
-        ("Ever committed sexual offence", Data?.Data?.OasysInputs?.EverCommittedSexualOffence),
-    ];
-
-    private IEnumerable<string> ActiveFlags => RegistrationFlags.Where(f => f.Value == true).Select(f => f.Label);
-
-    private IEnumerable<string> InactiveFlags => RegistrationFlags.Where(f => f.Value == false).Select(f => f.Label);
 }

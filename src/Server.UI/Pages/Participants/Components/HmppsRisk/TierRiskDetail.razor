@@ -13,74 +13,7 @@ else if (ErrorMessage is not null)
 }
 else if (Data is not null)
 {
-    var registrations = Data.Data?.DeliusInputs?.Registrations;
-
     <MudGrid Class="mt-2" Spacing="3">
-        <MudItem xs="12">
-            <MudCard Outlined="true" Class="mb-3">
-                <MudCardHeader>
-                    <CardHeaderContent>
-                        <MudText Typo="Typo.h6">Risk flags</MudText>
-                        <MudText Typo="Typo.caption">From NDelius registrations used in the tier calculation</MudText>
-                    </CardHeaderContent>
-                </MudCardHeader>
-                <MudCardContent Class="pt-0">
-                    <MudSimpleTable Dense="true" Elevation="0">
-                        <tbody>
-                            <tr>
-                                <td>ROSH registration</td>
-                                <td>
-                                    @if (string.IsNullOrWhiteSpace(registrations?.Rosh))
-                                    {
-                                        <span>@NotRecorded</span>
-                                    }
-                                    else
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Color="@LevelColor(registrations.Rosh)">@Upper(registrations.Rosh)</MudChip>
-                                    }
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Active flags</td>
-                                <td>
-                                    @if (ActiveFlags.Any())
-                                    {
-                                        @foreach (var flag in ActiveFlags)
-                                        {
-                                            <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined">@flag</MudChip>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span>There are no active risk flags</span>
-                                    }
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Complexity factors</td>
-                                <td>
-                                    @if (registrations?.ComplexityFactors is { Count: > 0 })
-                                    {
-                                        @foreach (var factor in registrations.ComplexityFactors)
-                                        {
-                                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">@Humanise(factor)</MudChip>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span>None recorded</span>
-                                    }
-                                </td>
-                            </tr>
-                        </tbody>
-                    </MudSimpleTable>
-                    @if (InactiveFlags.Any())
-                    {
-                        <MudText Typo="Typo.caption" Class="d-block mt-2">Not registered: @string.Join(", ", InactiveFlags)</MudText>
-                    }
-                </MudCardContent>
-            </MudCard>
-        </MudItem>
         <MudItem xs="12" md="6">
             <MudPaper Outlined="true" Class="pa-4" Style="@($"height: 100%; border: 2px solid {TierCssColor}")">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
