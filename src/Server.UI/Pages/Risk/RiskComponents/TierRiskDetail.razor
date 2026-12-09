@@ -16,7 +16,7 @@ else if (Data is not null)
     var registrations = Data.Data?.DeliusInputs?.Registrations;
 
     <MudGrid Class="mt-2" Spacing="3">
-        <MudItem xs="12" md="8">
+        <MudItem xs="12">
             <MudCard Outlined="true" Class="mb-3">
                 <MudCardHeader>
                     <CardHeaderContent>
@@ -107,8 +107,8 @@ else if (Data is not null)
                 </MudCardContent>
             </MudCard>
         </MudItem>
-        <MudItem xs="12" md="4">
-            <MudPaper Outlined="true" Class="pa-4 mb-3" Style="@($"border: 2px solid {TierCssColor}")">
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-4" Style="@($"height: 100%; border: 2px solid {TierCssColor}")">
                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
                     <MudText Typo="Typo.h4" Style="@($"color: {TierCssColor}")"><b>@(TierScore ?? "UNKNOWN")</b></MudText>
                     <MudText Typo="Typo.h6">Tier</MudText>
@@ -120,12 +120,14 @@ else if (Data is not null)
                 <MudText Typo="Typo.body2" Class="mt-1">The level of risk and complexity involved in managing this probation case.</MudText>
                 <MudText Typo="Typo.caption" Class="d-block mt-2">Last calculated @(Data.CalculationDate?.Humanize() ?? "unknown")</MudText>
             </MudPaper>
-
-            <MudPaper Outlined="true" Class="pa-4 mb-3" Style="@($"border: 2px solid {(Mappa is null ? LevelCssColor(null) : "var(--mud-palette-primary)")}")">
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Outlined="true" Class="pa-4" Style="@($"height: 100%; border: 2px solid {(Mappa is null ? LevelCssColor(null) : "var(--mud-palette-primary)")}")">
                 <MudText Typo="Typo.h6"><b>@(Mappa ?? "UNKNOWN")</b> MAPPA</MudText>
-                <MudText Typo="Typo.body2">Multi-agency public protection arrangements</MudText>
+                <MudText Typo="Typo.caption">Multi-agency public protection arrangements</MudText>
             </MudPaper>
         </MudItem>
+
 
     </MudGrid>
 }

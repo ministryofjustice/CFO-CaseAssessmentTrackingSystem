@@ -27,36 +27,10 @@ else if (Data is not null)
     var level = summary?.OverallRiskLevel;
 
     <MudGrid Class="mt-2" Spacing="3">
-        <MudItem xs="12" md="8">
-            <MudCard Outlined="true" Class="mb-3">
-                <MudCardHeader>
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
-                        <MudText Typo="Typo.h2">Risk of Serious Harm</MudText>
-                        <MudChip T="string" Color="@RiskLevelColor(summary?.OverallRiskLevel ?? "Unknown")">@((summary?.OverallRiskLevel ?? "Unknown"))</MudChip>
-                    </MudStack>
-                </MudCardHeader>
-                <MudCardContent Class="pt-0">
-                    @if (summary is null)
-                    {
-                        <MudText Typo="Typo.body2">A ROSH summary has not been completed for this individual.</MudText>
-                    }
-                    else
-                    {
-                        <MudText Typo="Typo.caption" Class="d-block mt-2">Completed on @Show(Data.AssessedOn)</MudText>
-                        <MudTextField Label="Who is at risk" Value="@(summary?.WhoIsAtRisk)" Placeholder="Not recorded" ReadOnly Lines="10" Class="mt-4" />
-                        <MudTextField Label="Nature of risk" Value="@(summary?.NatureOfRisk)" Placeholder="Not recorded" ReadOnly Lines="10" Class="mt-4" />
-                        <MudTextField Label="Risk imminence" Value="@(summary?.RiskImminence)" Placeholder="Not recorded" ReadOnly Lines="10" Class="mt-4" />
-                        <MudTextField Label="Risk increase factors" Value="@(summary?.RiskIncreaseFactors)" Placeholder="Not recorded" ReadOnly Lines="10" Class="mt-4" />
-                        <MudTextField Label="Risk mitigation factors" Value="@(summary?.RiskMitigationFactors)" Placeholder="Not recorded" ReadOnly Lines="10" Class="mt-4" />
-                    }
-                </MudCardContent>
-            </MudCard>
-        </MudItem>
-
-        <MudItem xs="12" md="4">
+        <MudItem xs="12">
             <MudGrid>
-                <MudItem xs="12">
-                    <MudPaper Outlined="true" Class="pa-4 mb-3" Style="@($"border: 2px solid {LevelCssColor(level)}")">
+                <MudItem xs="12" md="4">
+                    <MudPaper Outlined="true" Class="pa-4" Style="@($"height: 100%; border: 2px solid {LevelCssColor(level)}")">
                         <MudText Typo="Typo.h6" Style="@($"color: {LevelCssColor(level)}")"><b>@(Upper(level) ?? "UNKNOWN")</b> ROSH</MudText>
                         <MudText Typo="Typo.body2">Risk of serious harm</MudText>
                         <MudText Typo="Typo.caption" Class="d-block mt-1">Last updated @Show(Data.AssessedOn)</MudText>
@@ -90,8 +64,8 @@ else if (Data is not null)
                         }
                     </MudPaper>
                 </MudItem>
-                <MudItem xs="12">
-                    <MudCard Outlined="true" Class="mb-3">
+                <MudItem xs="12" md="4">
+                    <MudCard Outlined="true" Style="height: 100%">
                         <MudCardHeader>
                             <CardHeaderContent>
                                 <MudText Typo="Typo.h6">Risk of serious harm to themselves</MudText>
@@ -129,8 +103,8 @@ else if (Data is not null)
                         </MudCardContent>
                     </MudCard>
                 </MudItem>
-                <MudItem xs="12">
-                    <MudCard Outlined="true" Class="mb-3">
+                <MudItem xs="12" md="4">
+                    <MudCard Outlined="true" Style="height: 100%">
                         <MudCardHeader>
                             <CardHeaderContent>
                                 <MudText Typo="Typo.h6">Other risks in custody</MudText>
@@ -152,6 +126,31 @@ else if (Data is not null)
                     </MudCard>
                 </MudItem>
             </MudGrid>
+        </MudItem>
+        <MudItem xs="12">
+            <MudCard Outlined="true" Class="mb-3">
+                <MudCardHeader>
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                        <MudText Typo="Typo.h2">Risk of Serious Harm</MudText>
+                        <MudChip T="string" Color="@RiskLevelColor(summary?.OverallRiskLevel ?? "Unknown")">@((summary?.OverallRiskLevel ?? "Unknown"))</MudChip>
+                    </MudStack>
+                </MudCardHeader>
+                <MudCardContent Class="pt-0">
+                    @if (summary is null)
+                    {
+                        <MudText Typo="Typo.body2">A ROSH summary has not been completed for this individual.</MudText>
+                    }
+                    else
+                    {
+                        <MudText Typo="Typo.caption" Class="d-block mt-2">Completed on @Show(Data.AssessedOn)</MudText>
+                        <MudTextField Label="Who is at risk" Value="@(summary?.WhoIsAtRisk)" Placeholder="Not recorded" ReadOnly Lines="10" Class="mt-4" />
+                        <MudTextField Label="Nature of risk" Value="@(summary?.NatureOfRisk)" Placeholder="Not recorded" ReadOnly Lines="10" Class="mt-4" />
+                        <MudTextField Label="Risk imminence" Value="@(summary?.RiskImminence)" Placeholder="Not recorded" ReadOnly Lines="10" Class="mt-4" />
+                        <MudTextField Label="Risk increase factors" Value="@(summary?.RiskIncreaseFactors)" Placeholder="Not recorded" ReadOnly Lines="10" Class="mt-4" />
+                        <MudTextField Label="Risk mitigation factors" Value="@(summary?.RiskMitigationFactors)" Placeholder="Not recorded" ReadOnly Lines="10" Class="mt-4" />
+                    }
+                </MudCardContent>
+            </MudCard>
         </MudItem>
     </MudGrid>
 }
