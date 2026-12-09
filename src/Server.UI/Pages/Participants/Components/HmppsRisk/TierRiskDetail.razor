@@ -13,6 +13,21 @@ else if (ErrorMessage is not null)
 }
 else if (Data is not null)
 {
+    @if (Unsupervised is true)
+    {
+        <MudAlert Class="mt-2" Severity="Severity.Warning">
+            <b>This participant is not actively supervised by probation.</b>
+            Their risk information may be out of date.
+        </MudAlert>
+    }
+    else if (Unsupervised is false)
+    {
+        <MudAlert Class="mt-2" Severity="Severity.Info">
+            <b>This participant is being actively supervised by probation.</b>
+            You can contact their offender manager to discuss their risk, or to share any information or concerns.
+        </MudAlert>
+    }
+
     <MudGrid Class="mt-2" Spacing="3">
         <MudItem xs="12" md="6">
             <MudPaper Outlined="true" Class="pa-4" Style="@($"height: 100%; border: 2px solid {TierCssColor}")">

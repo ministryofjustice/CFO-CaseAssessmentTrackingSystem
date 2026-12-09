@@ -33,6 +33,8 @@ public partial class TierRiskDetail : CatsComponent<TierDetailsDto>
         _ => LevelCssColor("LOW"),
     };
 
+    private bool? Unsupervised => Data?.Data?.DeliusInputs?.Registrations?.Unsupervised;
+
     private string? Mappa
     {
         get
