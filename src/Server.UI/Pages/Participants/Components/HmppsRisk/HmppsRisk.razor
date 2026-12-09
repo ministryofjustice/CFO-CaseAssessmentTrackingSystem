@@ -41,6 +41,7 @@ else
                 </TabContent>
                 <ChildContent>
                     <TierRiskDetail @key="@($"{ParticipantId}:{crn}:tier")" ParticipantId="@ParticipantId" Crn="@crn" />
+                    <DynamicRiskDetail @key="@($"{ParticipantId}:{crn}:dynamic")" ParticipantId="@ParticipantId" Crn="@crn" />
                     <MudDivider Class="my-4" />
                     <ArnsRiskDetail @key="@($"{ParticipantId}:{crn}:arns")" ParticipantId="@ParticipantId" Crn="@crn" />
                 </ChildContent>

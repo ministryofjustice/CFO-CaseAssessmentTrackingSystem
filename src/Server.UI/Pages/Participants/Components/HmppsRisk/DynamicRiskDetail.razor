@@ -1,0 +1,61 @@
+@using Cfo.Cats.Application.Features.HmppsExternalApi.DTOs
+@using static Cfo.Cats.Server.UI.Pages.Participants.Components.HmppsRisk.HmppsRiskDisplay
+@inherits CatsComponent<DynamicRiskDto[]>
+
+@if (Loading)
+{
+    <MudProgressCircular Class="mt-4" Indeterminate="true" Size="Size.Small" />
+}
+else if (ErrorMessage is not null)
+{
+    <MudAlert Class="mt-4" Severity="Severity.Error"><b>Risk flags:</b> @ErrorMessage</MudAlert>
+}
+else
+{
+    <MudCard Outlined="true" Class="mt-2">
+        <MudCardHeader>
+            <CardHeaderContent>
+                <MudText Typo="Typo.h6">Risk flags</MudText>
+                <MudText Typo="Typo.caption">Risk registrations recorded against this participant</MudText>
+            </CardHeaderContent>
+        </MudCardHeader>
+        <MudCardContent Class="pt-0">
+            @if (Data is { Length: > 0 })
+            {
+                <MudGrid Spacing="2">
+                    @foreach (var risk in Data)
+                    {
+                        <MudItem xs="12" sm="6" md="4" lg="3">
+                            <MudPaper Outlined="true" Class="pa-3" Style="height: 100%">
+                                <MudStack Row="true" AlignItems="AlignItems.Start" Justify="Justify.SpaceBetween">
+                                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">@risk.Code</MudChip>
+                                        <MudText Typo="Typo.body2">@risk.Description</MudText>
+                                    </MudStack>
+                                    @if (!string.IsNullOrWhiteSpace(risk.Notes))
+                                    {
+                                        <MudTooltip Text="View notes">
+                                            <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" OnClick="() => ShowNotes(risk)" />
+                                        </MudTooltip>
+                                    }
+                                </MudStack>
+                                <MudText Typo="Typo.caption" Class="d-block mt-2">Date added: @Show(risk.StartDate)</MudText>
+                                <MudText Typo="Typo.caption" Class="d-block">
+                                    Next review: @Show(risk.ReviewDate)
+                                    @if (risk.ReviewDate < DateOnly.FromDateTime(DateTime.Today))
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Color="Color.Warning">Overdue</MudChip>
+                                    }
+                                </MudText>
+                            </MudPaper>
+                        </MudItem>
+                    }
+                </MudGrid>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2">There are no risk flags recorded.</MudText>
+            }
+        </MudCardContent>
+    </MudCard>
+}

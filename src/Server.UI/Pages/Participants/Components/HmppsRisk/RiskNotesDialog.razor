@@ -1,0 +1,23 @@
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.subtitle1">@Title</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField T="string" Value="@Notes" ReadOnly="true" Variant="Variant.Outlined" Lines="8" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton StartIcon="@Icons.Material.Filled.Close" Variant="Variant.Filled" Color="Color.Secondary" OnClick="Close">@ConstantString.Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "Notes";
+
+    [Parameter, EditorRequired]
+    public string? Notes { get; set; }
+
+    private void Close() => MudDialog.Cancel();
+}

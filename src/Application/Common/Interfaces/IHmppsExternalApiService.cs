@@ -21,6 +21,12 @@ public interface IHmppsExternalApiService
     Task<Result<RisksDto>> GetSeriousHarmRiskAsync(string hmppsId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Returns all dynamic risks (risk registrations) for a person, across every page.
+    /// </summary>
+    /// <param name="hmppsId">HMPPS identifier for the person (e.g. CRN).</param>
+    Task<Result<DynamicRiskDto[]>> GetDynamicRisksAsync(string hmppsId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Returns the core person record for a person.
     /// </summary>
     /// <param name="hmppsId">HMPPS identifier for the person (e.g. NOMIS number).</param>

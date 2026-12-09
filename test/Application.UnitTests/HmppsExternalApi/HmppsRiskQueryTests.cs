@@ -48,6 +48,8 @@ public class HmppsRiskQueryTests
             .ReturnsAsync(Result<RisksDto>.Success(new RisksDto()));
         _service.Setup(x => x.GetTierDetailsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<TierDetailsDto>.Success(new TierDetailsDto()));
+        _service.Setup(x => x.GetDynamicRisksAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<DynamicRiskDto[]>.Success([]));
     }
 
     [TearDown]
@@ -69,6 +71,24 @@ public class HmppsRiskQueryTests
 
         result.Succeeded.ShouldBeTrue();
         _service.Verify(x => x.GetTierDetailsAsync("X111111", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task DynamicRisks_WhenCrnBelongsToParticipant_FetchesThatCrn()
+    {
+        var result = await DynamicRisksHandler().Handle(new GetDynamicRisks.Query { ParticipantId = "AAAAAAAA1", Crn = "X111111" }, CancellationToken.None);
+
+        result.Succeeded.ShouldBeTrue();
+        _service.Verify(x => x.GetDynamicRisksAsync("X111111", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task DynamicRisks_WhenCrnDoesNotBelongToParticipant_NeverCallsApi()
+    {
+        var result = await DynamicRisksHandler().Handle(new GetDynamicRisks.Query { ParticipantId = "AAAAAAAA1", Crn = "X222222" }, CancellationToken.None);
+
+        result.Succeeded.ShouldBeFalse();
+        _service.VerifyNoOtherCalls();
     }
 
     [TestCase("X222222")]
@@ -113,6 +133,8 @@ public class HmppsRiskQueryTests
     }
 
     private GetArnsRisk.Handler ArnsHandler() => new(_unitOfWork.Object, _currentUser.Object, Configuration(), ServiceProvider());
+
+    private GetDynamicRisks.Handler DynamicRisksHandler() => new(_unitOfWork.Object, _currentUser.Object, Configuration(), ServiceProvider());
 
     private GetTierDetails.Handler TierHandler() => new(_unitOfWork.Object, _currentUser.Object, Configuration(), ServiceProvider());
 

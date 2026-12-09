@@ -15,14 +15,14 @@ else if (Data is not null)
 {
     @if (Unsupervised is true)
     {
-        <MudAlert Class="mt-2" Severity="Severity.Warning">
+        <MudAlert Class="mt-4" Severity="Severity.Warning" Variant="Variant.Outlined">
             <b>This participant is not actively supervised by probation.</b>
             Their risk information may be out of date.
         </MudAlert>
     }
     else if (Unsupervised is false)
     {
-        <MudAlert Class="mt-2" Severity="Severity.Info">
+        <MudAlert Class="mt-4" Severity="Severity.Info" Variant="Variant.Outlined">
             <b>This participant is being actively supervised by probation.</b>
             You can contact their offender manager to discuss their risk, or to share any information or concerns.
         </MudAlert>

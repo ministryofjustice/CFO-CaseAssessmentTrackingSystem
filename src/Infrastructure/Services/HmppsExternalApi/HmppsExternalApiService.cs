@@ -125,6 +125,34 @@ public class HmppsExternalApiService(HttpClient client, ILogger<HmppsExternalApi
         }
     }
 
+    public async Task<Result<DynamicRiskDto[]>> GetDynamicRisksAsync(string hmppsId, CancellationToken cancellationToken)
+    {
+        // Todo: replace with api call.
+
+        var dynamicRisks = new DynamicRiskDto[]
+        {
+            new()
+            {
+                Code = "ALSH",
+                Description = "Suicide/Self Harm",
+                StartDate = DateOnly.FromDateTime(DateTime.UtcNow),
+                ReviewDate = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(6),
+                Notes = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer placerat dolor vitae ex aliquet vulputate non in leo. Mauris sit amet sapien mattis nibh auctor venenatis sit amet a urna."
+            },
+            new()
+            {
+                Code = "AVIS",
+                Description = "ViSOR Record",
+                StartDate = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-6),
+                ReviewDate = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(3),
+                Notes = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer placerat dolor vitae ex aliquet vulputate non in leo. Mauris sit amet sapien mattis nibh auctor venenatis sit amet a urna."
+            }
+        };
+
+        return await Task.FromResult(Result<DynamicRiskDto[]>.Success(dynamicRisks));
+    }
+    // => GetAllPagesAsync<DynamicRiskDto>(hmppsId, "risks/dynamic", cancellationToken);
+
     public Task<Result<OffenceDto[]>> GetOffencesAsync(string hmppsId, CancellationToken cancellationToken)
         => GetAllPagesAsync<OffenceDto>(hmppsId, "offences", cancellationToken);
 
