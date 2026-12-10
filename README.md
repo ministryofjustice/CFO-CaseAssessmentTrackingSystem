@@ -69,7 +69,7 @@ In PowerShell, set `$env:Features__AwsEmulator__Enabled = "true"` before startin
 
 The emulator is **not** a replacement for the CATS message transport: CATS still publishes to and consumes from RabbitMQ. It has no SNS/SQS adapter, and its S3 configuration is unchanged. The commands below target only the emulator; do not set global AWS endpoint or credentials variables for the application.
 
-The emulator stores per-run credentials and a certificate under `~/.cats/aws-emulator/<port>/` and keeps its resources only in memory. Treat the credentials as secrets. The emulator generates new credentials and a certificate on restart. The included CLI wrapper isolates AWS configuration and credentials, verifies TLS and uses `us-east-1` for the local emulator:
+The emulator stores per-run credentials and a certificate under `~/.cats/aws-emulator/<port>/` and keeps its resources only in memory. Treat the credentials as secrets. The emulator generates new credentials and a certificate on restart. The included CLI wrapper isolates AWS configuration and credentials, verifies TLS and uses `eu-west-2` for the local emulator:
 
 ```bash
 bash src/Aspire/Cats.AppHost/AwsEmulator/aws-local.sh sts get-caller-identity
