@@ -37,7 +37,7 @@ if (!profiles.TryGetProfile("default", out var profile) ||
 using var sns = new AmazonSimpleNotificationServiceClient(credentials, new AmazonSimpleNotificationServiceConfig
 {
     ServiceURL = endpoint.ToString(),
-    AuthenticationRegion = "us-east-1",
+    AuthenticationRegion = "eu-west-2",
     HttpClientFactory = factory
 });
 using var sqs = new AmazonSQSClient(credentials, new AmazonSQSConfig
