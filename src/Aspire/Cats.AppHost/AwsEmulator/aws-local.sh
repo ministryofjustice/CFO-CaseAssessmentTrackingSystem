@@ -34,4 +34,4 @@ exec env -i \
     AWS_DISABLE_HOST_PREFIX_INJECTION=true \
     AWS_PAGER="" \
     NO_PROXY="*" \
-    aws --endpoint-url "https://127.0.0.1:$port" --region us-east-1 "$@"
+    aws --endpoint-url "https://127.0.0.1:$port" --region eu-west-2 "$@"
