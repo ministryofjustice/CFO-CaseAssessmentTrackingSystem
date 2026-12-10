@@ -43,7 +43,7 @@ using var sns = new AmazonSimpleNotificationServiceClient(credentials, new Amazo
 using var sqs = new AmazonSQSClient(credentials, new AmazonSQSConfig
 {
     ServiceURL = endpoint.ToString(),
-    AuthenticationRegion = "us-east-1",
+    AuthenticationRegion = "eu-west-2",
     HttpClientFactory = factory
 });
 
