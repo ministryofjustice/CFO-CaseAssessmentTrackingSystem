@@ -82,7 +82,7 @@ public class DocumentExportInitiativeObjectivesDashboardIntegrationEventConsumer
                     { "Completed Tasks", item => item.CompletedTasks },
                     { "Total Tasks", item => item.TotalTasks },
                     { "Outstanding Tasks", item => item.TotalTasks - item.CompletedTasks },
-                    { "Activities", item => item.ActivityCount }
+                    { "Approved Activities", item => item.ActivityCount }
                 });
 
             var uploadRequest = new UploadRequest(document.Title!, UploadType.Document, results);

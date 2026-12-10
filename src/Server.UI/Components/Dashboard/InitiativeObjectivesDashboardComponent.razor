@@ -125,7 +125,7 @@
                 </MudTh>
                 <MudTh>
                     <MudTableSortLabel SortBy="new Func<GetInitiativeObjectivesDashboard.InitiativeObjectiveRowDto, object>(x => x.ActivityCount)">
-                        Activities
+                        Approved Activities
                     </MudTableSortLabel>
                 </MudTh>
             </HeaderContent>
@@ -185,7 +185,7 @@
                 <MudTd DataLabel="Task Status">
                     <MudText Typo="Typo.body1">@context.TaskSummary</MudText>
                 </MudTd>
-                <MudTd DataLabel="Activities">
+                <MudTd DataLabel="Approved Activities">
                     <MudText Typo="Typo.body1">@context.ActivityCount</MudText>
                 </MudTd>
             </RowTemplate>
