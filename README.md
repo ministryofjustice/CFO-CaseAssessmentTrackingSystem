@@ -55,6 +55,58 @@ The recommended way to run and debug the application is using .NET Aspire.
 
 On startup, Aspire automatically applies the [CatsDb SQL Project](src/Database/CatsDb/) schema to the local SQL Server container before starting the application. The [Database Seeding](src/DatabaseSeeding/) project seeds any required reference data.
 
+### AWS Emulator for local SNS/SQS development
+
+The optional Aspire resource builds the official AWS Emulator Linux package in Docker. Enable it by setting `Features__AwsEmulator__Enabled=true` in the AppHost environment before starting Aspire; set `Features__AwsEmulator__Port` to change the default port `9297`. The resource is only added during local runs, not publishing. Docker, AWS CLI v2 and Python 3 are required for the commands below.
+
+For example, from a macOS/Linux terminal, with no standalone emulator using the port:
+
+```bash
+Features__AwsEmulator__Enabled=true dotnet run --project src/Aspire/Cats.AppHost/Cats.AppHost.csproj
+```
+
+In PowerShell, set `$env:Features__AwsEmulator__Enabled = "true"` before starting the AppHost.
+
+The emulator is **not** a replacement for the CATS message transport: CATS still publishes to and consumes from RabbitMQ. It has no SNS/SQS adapter, and its S3 configuration is unchanged. The commands below target only the emulator; do not set global AWS endpoint or credentials variables for the application.
+
+The emulator stores per-run credentials and a certificate under `~/.cats/aws-emulator/<port>/` and keeps its resources only in memory. Treat the credentials as secrets. The emulator generates new credentials and a certificate on restart. The included CLI wrapper isolates AWS configuration and credentials, verifies TLS and uses `eu-west-2` for the local emulator:
+
+```bash
+bash src/Aspire/Cats.AppHost/AwsEmulator/aws-local.sh sts get-caller-identity
+bash src/Aspire/Cats.AppHost/AwsEmulator/aws-local.sh sns list-topics
+bash src/Aspire/Cats.AppHost/AwsEmulator/smoke-test.sh
+```
+
+Set `CATS_AWS_EMULATOR_PORT` for these commands if the Aspire port differs from `9297`. The smoke test creates and removes its own topic and queue and checks filtered SNS-to-SQS delivery.
+
+On Aspire startup, `aws-emulator-setup` waits for the emulator and creates the `cats-integration-events` SNS topic and five queues (`cats-overnight-service`, `cats-tasks-service`, `cats-payment-service`, `cats-document-service` and `cats-telemetry-service`). Their filters use the `eventName` SNS message attribute. The queue names and event names are a provisional local example in [local-topology.json](src/Aspire/Cats.AwsEmulatorSetup/local-topology.json), based on the earlier messaging prototype; they are not derived from current Rebus registrations and may be changed or removed as the AWS design evolves. SNS delivers raw messages, and each queue has a policy allowing that topic to send to it. Check the setup resource's Aspire logs if provisioning fails. Restart the setup resource after an emulator restart to recreate the in-memory topology.
+
+To provision a standalone emulator or run the .NET fan-out verification (replace `9297` if necessary):
+
+```bash
+export CATS_AWS_EMULATOR_ENDPOINT=https://127.0.0.1:9297
+export CATS_AWS_EMULATOR_FILES="$HOME/.cats/aws-emulator/9297"
+dotnet run --project src/Aspire/Cats.AwsEmulatorSetup/Cats.AwsEmulatorSetup.csproj
+dotnet run --project src/Aspire/Cats.AwsEmulatorSetup/Cats.AwsEmulatorSetup.csproj -- --verify
+```
+
+In PowerShell, use `$env:CATS_AWS_EMULATOR_ENDPOINT` and `$env:CATS_AWS_EMULATOR_FILES` instead. The verification creates isolated resources, provisions twice, tests every configured event against matching and nonmatching subscriptions, and deletes its resources. It does not consume application queues. The setup process uses emulator-only credentials and scoped certificate trust, without affecting S3 or other HTTPS connections.
+
+The local topology is not an agreed or deployed AWS contract. A future SNS/SQS transport must agree event naming and serialization and handle per-instance CATS broadcasts, retries, visibility, dead-lettering, duplicate delivery, ordering and payment single-active semantics. Validate IAM, queue policies and delivery on AWS: the emulator does not faithfully enforce IAM or reproduce every AWS behavior. `SSL_CERT_FILE` alone may not establish .NET trust on macOS; do not disable certificate validation.
+
+For standalone use, instead of the Aspire resource:
+
+```bash
+docker build -t cats-aws-emulator:1.0.583 src/Aspire/Cats.AppHost/AwsEmulator
+mkdir -p "$HOME/.cats/aws-emulator"
+docker run --rm --name cats-aws-emulator --memory=2g --memory-swap=2g \
+  -p 127.0.0.1:9297:9297 \
+  -v "$HOME/.cats/aws-emulator:/home/emulator/.aws/emulator" \
+  cats-aws-emulator:1.0.583 -p 9297
+```
+
+On Linux, add `--user "$(id -u):$(id -g)"` to `docker run` so generated files belong to your user. Stop the standalone container (`docker stop cats-aws-emulator`) before enabling the Aspire resource on the same port. Emulator telemetry is enabled by default; see the [AWS Emulator documentation](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started-docker.html) for telemetry and security details.
+
 ### Build automation with Cake
 
 This repository includes a file-based Cake script at `cake.cs`. Run it from the repository root with:
