@@ -12,7 +12,8 @@ public partial class ParticipantDetailsCardComponent
         => new GetParticipantDetails.Query()
         {
             CurrentUser = CurrentUser,
-            ParticipantId = ParticipantId
+            ParticipantId = ParticipantId,
+            IncludeDateOfBirthBeforeConsent = true
         };
 
     private async Task ExpandParticipantJustifications()

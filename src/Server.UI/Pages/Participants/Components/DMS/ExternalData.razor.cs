@@ -1,6 +1,7 @@
 ﻿using Cfo.Cats.Application.Features.Participants.DTOs;
 using Cfo.Cats.Application.Features.Participants.Queries;
 using Cfo.Cats.Domain.Common.Enums;
+using Cfo.Cats.Server.UI.Models;
 
 namespace Cfo.Cats.Server.UI.Pages.Participants.Components.DMS;
 
@@ -8,15 +9,16 @@ public partial class ExternalData
 {
     private ExternalIdentifierDto[] Identifiers { get; set; } = [];
 
-    [Parameter] [EditorRequired] public string ParticipantId { get; set; } = default!;
+    [Parameter] [EditorRequired] public string ParticipantId { get; set; } = null!;
 
-    [Parameter]
-    [EditorRequired]
-    public ConsentStatus ConsentStatus { get; set; } = ConsentStatus.PendingStatus;
+    [CascadingParameter(Name = "ParticipantDetails")]
+    public ParticipantCascadingDetails? ParticipantDetails { get; set; }
+
+    private bool IsConsentGranted => ParticipantDetails?.ConsentStatus == ConsentStatus.GrantedStatus;
 
     protected override async Task OnInitializedAsync()
     {
-        if (ConsentStatus == ConsentStatus.GrantedStatus)
+        if (IsConsentGranted)
         {
             var mediator = GetNewMediator();
 
