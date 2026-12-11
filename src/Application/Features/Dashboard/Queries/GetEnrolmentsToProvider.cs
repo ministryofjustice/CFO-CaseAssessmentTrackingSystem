@@ -45,10 +45,10 @@ public static class GetEnrolmentsToProvider
                     SupportWorker = sw.DisplayName,
                     CfoUser = includeInternalData ? cfoUser.DisplayName : null,
                     PqaSubmittedDate = includeInternalData ? pfe.PqaSubmittedDate : null,
-                    PqaUser = includeInternalData ? submittedByUser.DisplayName : null,
+                    PqaUser = submittedByUser.DisplayName,
                     ReturnReason = pfe.ReturnReason,
                     ReturnedDate = pfe.ActionDate,
-                    Message = (pfe.Message ?? "").Replace("\r", " ").Replace("\n", " ")
+                    Message = (pfe.Message).Replace("\r", " ").Replace("\n", " ")
                 };
 
             var result = await query.OrderBy(r => r.ReturnedDate)
@@ -70,14 +70,14 @@ public static class GetEnrolmentsToProvider
             var allContracts = tabularData
                 .Select(td => td.ContractName)
                 .Distinct()
-                .OrderBy(c => c)
+                .OrderBy(c => c, StringComparer.CurrentCulture)
                 .ToList();
             
             if (!includeInternalData)
             {
                 ChartData = tabularData
                     .GroupBy(td => td.ContractName)
-                    .OrderBy(g => g.Key)
+                    .OrderBy(g => g.Key, StringComparer.CurrentCulture)
                     .Select(g => new EnrolmentsChartData
                     {
                         ContractName = g.Key,
@@ -135,11 +135,11 @@ public static class GetEnrolmentsToProvider
         public DateTime? ReturnedDate { get; set; }
         public string? Message { get; set; }
     }
+    
     public record EnrolmentsChartData
     {
         public string? ContractName { get; set; }
         public string? Queue { get; set; }
         public int Count { get; set; }
     }
-
 }

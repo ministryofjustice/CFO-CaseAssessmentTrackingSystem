@@ -71,13 +71,13 @@
                         Support Worker
                     </MudTableSortLabel>
                 </MudTh>
+                <MudTh>
+                    <MudTableSortLabel SortBy="new Func<GetEnrolmentsToProvider.EnrolmentsTabularData, object>(x => x.PqaUser!)">
+                        Provider QA
+                    </MudTableSortLabel>
+                </MudTh>
                 @if (IncludeInternalColumns)
                 {
-                    <MudTh>
-                        <MudTableSortLabel SortBy="new Func<GetEnrolmentsToProvider.EnrolmentsTabularData, object>(x => x.PqaUser!)">
-                            Provider QA
-                        </MudTableSortLabel>
-                    </MudTh>
                     <MudTh>
                         <MudTableSortLabel SortBy="new Func<GetEnrolmentsToProvider.EnrolmentsTabularData, object>(x => x.CfoUser!)">
                             CFO User
@@ -109,9 +109,9 @@
                 }
 				<MudTd DataLabel="Participant">@context.ParticipantId</MudTd>
 				<MudTd DataLabel="Support Worker">@context.SupportWorker</MudTd>
+				<MudTd DataLabel="Provider QA">@context.PqaUser</MudTd>
 				@if (IncludeInternalColumns)
                 {
-                    <MudTd DataLabel="Provider QA">@context.PqaUser</MudTd>
                     <MudTd DataLabel="Cfo User">@context.CfoUser</MudTd>
                     <MudTd DataLabel="PQA Submitted Date">@context.PqaSubmittedDate</MudTd>
                 }
@@ -124,7 +124,6 @@
 			</PagerContent>
 		</MudTable>
 	}
-
 }
 else
 {
