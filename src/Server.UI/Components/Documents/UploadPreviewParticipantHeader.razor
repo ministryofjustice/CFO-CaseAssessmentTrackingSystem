@@ -1,7 +1,6 @@
 @using Cfo.Cats.Application.Features.Participants.DTOs
 @using Cfo.Cats.Application.Features.Participants.Queries
 @using Cfo.Cats.Server.UI.Components.Participants
-@using Microsoft.AspNetCore.Components.Authorization
 
 @inherits ParticipantComponent<ParticipantHeaderDetailsDto>
 
@@ -42,6 +41,7 @@ else if (Data is not null)
         => new GetParticipantDetails.Query
         {
             CurrentUser = CurrentUser,
-            ParticipantId = ParticipantId
+            ParticipantId = ParticipantId,
+            IncludeDateOfBirthBeforeConsent = false
         };
 }

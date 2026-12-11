@@ -38,6 +38,14 @@
     }
     else if (_participantDto.EnrolmentStatus == EnrolmentStatus.SubmittedToAuthorityStatus)
     {
+
+        @if(ConsentStatus.GrantedStatus != _participantDto.ConsentStatus)
+        {
+            <MudAlert Variant="Variant.Outlined" Severity="Severity.Info">
+                Consent has not yet been approved. Until approval is confirmed, no personally identifiable information (PII) must be shared with external agencies. Do not record PII in notes, emails, or any other system, and do not disclose it verbally.
+            </MudAlert>
+        }
+
         @if (_queueEntry!.IsAccepted)
         {
             <MudAlert Severity="Severity.Warning">

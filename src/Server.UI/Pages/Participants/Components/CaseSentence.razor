@@ -3,15 +3,8 @@
 
 <MudTabs Outlined="true" Border="true" Class="mt-2">
     <MudTabPanel Text="Sentence Information">
-        @if (IsConsentGranted)
-        {
-            <CaseSentenceInformation ParticipantId="@ParticipantId" ParticipantIsActive="@ParticipantIsActive" />
-        }
-        else
-        {
-            <MudAlert Severity="Severity.Info" Class="ma-3">Sentence information is hidden until consent has been approved.</MudAlert>
-        }
-        <ExternalData ParticipantId="@ParticipantId" ConsentStatus="@ConsentStatus" />
+        <CaseSentenceInformation ParticipantId="@ParticipantId" ParticipantIsActive="@ParticipantIsActive" />
+        <ExternalData ParticipantId="@ParticipantId" />
     </MudTabPanel>
     @if (_showHmppsRecords)
     {
