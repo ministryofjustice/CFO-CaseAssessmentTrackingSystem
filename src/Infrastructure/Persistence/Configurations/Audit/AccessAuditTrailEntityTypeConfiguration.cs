@@ -25,13 +25,19 @@ public class AccessAuditTrailEntityTypeConfiguration : IEntityTypeConfiguration<
 
         builder.Property(a => a.ParticipantId)
             .HasMaxLength(9)
-            .IsRequired();
+            .IsRequired(false);
+
+        builder.Property(a => a.Identifier)
+            .HasMaxLength(ParticipantAccessAuditTrail.IdentifierMaxLength);
+
+        builder.Property(a => a.Justification)
+            .HasMaxLength(ParticipantAccessAuditTrail.JustificationMaxLength);
 
         builder.HasOne<Participant>()
             .WithMany()
-            .HasForeignKey(x => x.ParticipantId);
+            .HasForeignKey(x => x.ParticipantId)
+            .IsRequired(false);
             
-        
         builder.Property(a => a.AccessDate)
             .IsRequired();
     }
