@@ -48,11 +48,11 @@ public static class GetActivitiesToProvider
                     ActivityType = a.Type,
                     SupportWorker = sw.DisplayName,
                     CfoUser = includeInternalData ? cfoUser.DisplayName : null,
-                    PqaSubmittedDate = includeInternalData ? (DateTime?)pfa.PqaSubmittedDate : null,
-                    PqaUser = includeInternalData ? submittedByUser.DisplayName : null,
+                    PqaSubmittedDate = includeInternalData ? pfa.PqaSubmittedDate : null,
+                    PqaUser = submittedByUser.DisplayName,
                     ReturnReason = pfa.ReturnReason,
                     ReturnedDate = pfa.ActionDate,
-                    Message = pfa.Message ?? ""
+                    Message = pfa.Message
                 };
 
             var result = await query.OrderBy(r => r.ReturnedDate)
@@ -60,9 +60,7 @@ public static class GetActivitiesToProvider
                             .ToArrayAsync(cancellationToken);
 
             return new ActivitiesToProviderDto(result, includeInternalData);
-
         }
-
     }
 
     public record ActivitiesToProviderDto
@@ -75,7 +73,7 @@ public static class GetActivitiesToProvider
             var allContracts = tabularData
                 .Select(td => td.ContractName)
                 .Distinct()
-                .OrderBy(c => c)
+                .OrderBy(c => c, StringComparer.CurrentCulture)
                 .ToList();
             
             // Get all unique activity types
@@ -83,7 +81,7 @@ public static class GetActivitiesToProvider
                 .Select(td => td.ActivityType)
                 .Where(at => at != null)
                 .Distinct()
-                .OrderBy(at => at!.Name)
+                .OrderBy(at => at!.Name, StringComparer.CurrentCulture)
                 .ToList();
             
             // Group the actual data
@@ -157,6 +155,7 @@ public static class GetActivitiesToProvider
         public DateTime? ReturnedDate { get; set; }
         public string? Message { get; set; }
     }
+    
     public record ActivitiesChartData
     {
         public string? ContractName { get; set; }
@@ -166,5 +165,4 @@ public static class GetActivitiesToProvider
         public int EscalationQueue { get; set; }
         public int QA2Queue { get; set; }
     }
-
 }
