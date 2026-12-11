@@ -1,5 +1,5 @@
-﻿using Cfo.Cats.Application.Common.Interfaces.Identity;
-using Cfo.Cats.Application.Features.Assessments.Commands;
+﻿using Cfo.Cats.Application.Features.Assessments.Commands;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Features.Participants.DTOs;
 using Humanizer;
 
@@ -8,22 +8,25 @@ namespace Cfo.Cats.Server.UI.Pages.Participants.Components.Summary;
 public partial class AssessmentSummary
 {
     [CascadingParameter]
-    public ParticipantSummaryDto ParticipantSummaryDto { get; set; } = default!;
+    public ParticipantSummaryDto ParticipantSummaryDto { get; set; } = null!;
 
-    [Inject]
-    private IUserService UserService { get; set; } = default!;
+    private IDictionary<string, string> _users = new Dictionary<string, string>();
 
     private string _noAssessmentInfo = String.Empty;
-    private string _AssessmentNotCompletedInfo = String.Empty;
+    private string _assessmentNotCompletedInfo = String.Empty;
     private string _assessmentDueInfo = String.Empty;
-    private string _assessmentDueTooltipText = String.Empty;
     private string _assessmentDueIcon = String.Empty;
     private Color _assessmentDueIconColor = Color.Transparent;
 
     private AssessmentSummaryDto? _latestAssessment;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        var usersResult = await GetNewMediator().Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
+
         _latestAssessment = ParticipantSummaryDto.Assessments is []
             ? null
             : ParticipantSummaryDto.Assessments.OrderByDescending(a => a.AssessmentDate)
@@ -35,19 +38,18 @@ public partial class AssessmentSummary
         }
         else if (_latestAssessment.Completed.HasValue)
         {
-            DateOnly _assessmentDueDate = DateOnly.FromDateTime(_latestAssessment.Completed.Value.AddMonths(3));
+            var assessmentDueDate = DateOnly.FromDateTime(_latestAssessment.Completed.Value.AddMonths(3));
 
             _assessmentDueInfo = $"Due {_latestAssessment.Completed.Value.AddMonths(3).Humanize()}";
-            _assessmentDueTooltipText = String.Format("New Assessment is due {0}", _assessmentDueDate);
 
-            int _assessmentDueInDays = _assessmentDueDate.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow.Date).DayNumber;
-            switch (_assessmentDueInDays)
+            var assessmentDueInDays = assessmentDueDate.DayNumber - DateOnly.FromDateTime(DateTime.UtcNow.Date).DayNumber;
+            switch (assessmentDueInDays)
             {
-                case var _ when _assessmentDueInDays <= 0:
+                case var _ when assessmentDueInDays <= 0:
                     _assessmentDueIcon = Icons.Material.Filled.Error;
                     _assessmentDueIconColor = Color.Error;
                     break;
-                case var _ when _assessmentDueInDays >= 0 && _assessmentDueInDays <= 14:
+                case var _ when assessmentDueInDays <= 14:
                     _assessmentDueIcon = Icons.Material.Filled.Warning;
                     _assessmentDueIconColor = Color.Warning;
                     break;
@@ -57,9 +59,12 @@ public partial class AssessmentSummary
         {
             _assessmentDueIcon = Icons.Material.Filled.Warning;
             _assessmentDueIconColor = Color.Warning;
-            _AssessmentNotCompletedInfo = "Assessment not completed.";
+            _assessmentNotCompletedInfo = "Assessment not completed.";
         }
     }
+
+    private string GetDisplayName(string? userId)
+        => !string.IsNullOrWhiteSpace(userId) && _users.TryGetValue(userId, out var name) ? name : "Unknown";
 
     public async Task BeginAssessment()
     {
@@ -110,7 +115,7 @@ public partial class AssessmentSummary
         && ParticipantSummaryDto.IsActive;
 
     /// <summary>
-    /// If true indicates we have an assessment that is recreatable
+    /// If true indicates we have an assessment that is re creatable
     /// (i.e. we have a scored assessment and are not in QA)
     /// </summary>
     private bool CanReassess() => _latestAssessment is

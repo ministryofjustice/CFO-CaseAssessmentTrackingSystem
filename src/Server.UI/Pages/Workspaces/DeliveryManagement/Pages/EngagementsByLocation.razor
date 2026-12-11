@@ -2,6 +2,7 @@
 @inherits CatsComponentBase
 @attribute [Authorize(Policy = SecurityPolicies.AuthorizedUser)]
 
+@using System.Globalization
 @using ApexCharts
 @using Cfo.Cats.Application.Features.Participants.DTOs
 @using Cfo.Cats.Server.UI.Pages.Dashboard.Components
@@ -18,7 +19,7 @@
 
 <MudStack Row="true" Justify="Justify.FlexEnd" AlignItems="AlignItems.Center">
 
-    @if (_visualMode is false && _data is not null)
+    @if (_visualMode is false && _data?.Details is not null)
     {
         <MudPagination Rectangular="true"
                        Variant="Variant.Text"
@@ -58,7 +59,7 @@
     
     <MudButton Size="MudBlazor.Size.Small" Variant="Variant.Text" OnClick="@ShowLocationDialog"
                EndIcon="@Icons.Material.Filled.KeyboardArrowDown">
-        @(_selectedLocationId == 0 ? "All Locations" : _locations[_selectedLocationId])
+        @GetSelectedLocationLabel()
     </MudButton>
 
     <MudMenu Size="MudBlazor.Size.Small" Variant="Variant.Text"
@@ -113,7 +114,7 @@ else if (_data is null)
 {
     <MudAlert Severity="Severity.Warning">Unable to load the engagements breakdown.</MudAlert>
 }
-else if (_data.Records.Length == 0)
+else if (_data.Records is null || _data.Records.Length == 0)
 {
     <MudAlert Severity="Severity.Info">No engagements match the current filters.</MudAlert>
 }
@@ -175,7 +176,7 @@ else
                 <MudTd DataLabel="Engaged On">
                     @if (context.HasEngaged)
                     {
-                        <MudText>@context.EngagedOn?.ToString("d")</MudText>
+                        <MudText>@context.EngagedOn?.ToString("d", CultureInfo.CurrentCulture)</MudText>
                     }
                     else
                     {

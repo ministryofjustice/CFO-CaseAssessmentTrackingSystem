@@ -1,6 +1,6 @@
-using Cfo.Cats.Application.Common.Interfaces.Identity;
-using Cfo.Cats.Application.Common.Interfaces.MultiTenant;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Identity.Queries;
+using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Server.UI.Components.Identity;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.DeliveryManagement.Components;
@@ -13,10 +13,7 @@ namespace Cfo.Cats.Server.UI.Pages.Workspaces.DeliveryManagement.Components;
 public partial class ProviderDashboardFilter
 {
     [Inject]
-    private IUserService UserService { get; set; } = null!;
-
-    [Inject]
-    private ITenantService TenantService { get; set; } = null!;
+    private IMediator Mediator { get; set; } = null!;
 
     [Parameter, EditorRequired]
     public UserProfile CurrentUser { get; set; } = null!;
@@ -58,14 +55,21 @@ public partial class ProviderDashboardFilter
             ? "All Users"
             : _users.TryGetValue(SelectedUserId, out var name) ? name : SelectedUserId;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        _users = UserService.Summaries
-            .Where(d => d.TenantId!.StartsWith(CurrentUser.TenantId!))
-            .ToDictionary(a => a.Id, e => e.DisplayName);
+        var usersResult = await Mediator.Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
 
-        _tenants = TenantService.GetVisibleTenants(CurrentUser.TenantId!)
-            .ToDictionary(k => k.Id, k => k.Name);
+        var result = await Mediator.Send(new GetAllTenantsQuery
+        {
+            UserProfile = CurrentUser
+        });
+
+        _tenants = result is { Succeeded: true, Data: not null }
+            ? result.Data.ToDictionary(k => k.Id, k => k.Name)
+            : new Dictionary<string, string>();
     }
 
     private async Task ShowTenantDialog()

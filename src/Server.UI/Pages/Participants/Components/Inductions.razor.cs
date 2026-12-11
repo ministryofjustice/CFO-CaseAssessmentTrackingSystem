@@ -1,24 +1,18 @@
-using Cfo.Cats.Application.Common.Interfaces.Locations;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Inductions.Commands;
 using Cfo.Cats.Application.Features.Inductions.DTOs;
 using Cfo.Cats.Application.Features.Inductions.Queries;
-using Cfo.Cats.Application.Features.Locations.DTOs;
 using Cfo.Cats.Domain.Common.Enums;
-using FluentValidation;
 
 namespace Cfo.Cats.Server.UI.Pages.Participants.Components;
 
 public partial class Inductions
 {
-    [Inject]
-    private ILocationService LocationService { get; set; } = default!;
+    [Parameter, EditorRequired]
+    public string ParticipantId { get; set; } = null!;
 
     [Parameter, EditorRequired]
-    public string ParticipantId { get; set; } = default!;
-
-    [Parameter, EditorRequired]
-    public bool ParticipantIsActive { get; set; } = default!;
+    public bool ParticipantIsActive { get; set; }
 
     [CascadingParameter]
     public UserProfile? CurrentUser { get; set; }
@@ -113,7 +107,7 @@ public partial class Inductions
 
     private async Task CompletePhase(WingInductionDto induction)
     {
-        DateTime earliestCompletionDate = induction.Phases.Max(x => x.StartDate);
+        var earliestCompletionDate = induction.Phases.Max(x => x.StartDate);
 
         var parameters = new DialogParameters<CompletePhaseDialog>()
         {
@@ -149,7 +143,7 @@ public partial class Inductions
 
     private async Task AbandonPhase(WingInductionDto induction)
     {
-        DateTime earliestCompletionDate = induction.Phases.Max(x => x.StartDate);
+        var earliestCompletionDate = induction.Phases.Max(x => x.StartDate);
 
         var parameters = new DialogParameters<AbandonPhaseDialog>()
         {
@@ -202,7 +196,5 @@ public partial class Inductions
             HubInductions = results.Data!.HubInductions;
             WingInductions = results.Data!.WingInductions;
         }
-        var locations = LocationService.GetVisibleLocations(CurrentUser?.TenantId ?? string.Empty)
-            .ToArray();
     }
 }

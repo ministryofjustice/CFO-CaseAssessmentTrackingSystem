@@ -1,21 +1,20 @@
 using Cfo.Cats.Application.Common.Security;
-using Cfo.Cats.Server.UI.Pages.Workspaces.MyArea.Services;
+using Cfo.Cats.Application.Features.Identity.Commands;
 using Cfo.Cats.Server.UI.Services;
 
 namespace Cfo.Cats.Server.UI.Components.Shared.Layout;
 
 public partial class HeaderMenu
 {
-
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
-    [Inject] private ILogger<HeaderMenu> Logger { get; set; } = null!;
     [Inject] private INotificationService NotificationService { get; set; } = null!;
+    [Inject] private IWorkspacePreferenceService WorkspacePreferenceService { get; set; } = null!;
     
     [CascadingParameter]
-    public UserProfile CurrentUser { get; set; } = default!;
+    public UserProfile CurrentUser { get; set; } = null!;
 
     
-    private string _homePageUrl = "/";
+    private readonly string _homePageUrl = "/";
     private int _notifications;
 
     protected override async Task OnInitializedAsync()
@@ -27,14 +26,32 @@ public partial class HeaderMenu
         await base.OnInitializedAsync();
     }
 
-    private async void OnNotificationsRefreshed() =>
-        await InvokeAsync(async () =>
+    private void OnNotificationsRefreshed()
+        => _ = InvokeAsync(async () =>
         {
             _notifications = await NotificationService.GetNotificationCount(CurrentUser.UserId);
             StateHasChanged();
         });
 
-    protected void GotoNotifiations() => NavigationManager.NavigateTo(MyAreaLinks.Notifications.Href, false);
+    private async Task SetHomePage()
+    {
+        var currentPath = NavigationManager.ToAbsoluteUri(NavigationManager.Uri).AbsolutePath;
+        var homePage = string.IsNullOrWhiteSpace(currentPath) ? "/" : currentPath;
+
+        var result = await GetNewMediator().Send(new SetHomePage.Command
+        {
+            HomePage = homePage
+        });
+
+        if (result.Succeeded)
+        {
+            WorkspacePreferenceService.NotifyWorkspacePreferenceChanged();
+            Snackbar.Add("Default page updated", Severity.Success);
+            return;
+        }
+
+        Snackbar.Add(result.ErrorMessage, Severity.Error);
+    }
 
     protected override void Dispose(bool disposing)
     {

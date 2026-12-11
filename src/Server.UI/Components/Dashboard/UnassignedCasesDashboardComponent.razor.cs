@@ -1,6 +1,6 @@
 using ApexCharts;
-using Cfo.Cats.Application.Common.Interfaces.Locations;
 using Cfo.Cats.Application.Features.Locations.DTOs;
+using Cfo.Cats.Application.Features.Locations.Queries.GetAll;
 using Cfo.Cats.Application.Features.Participants.Commands;
 using Cfo.Cats.Application.Features.Participants.DTOs;
 using Cfo.Cats.Application.Features.Participants.Queries;
@@ -40,9 +40,6 @@ public partial class UnassignedCasesDashboardComponent
     [CascadingParameter]
     protected Task<AuthenticationState> AuthState { get; set; } = null!;
 
-    [Inject]
-    public ILocationService LocationService { get; set; } = null!;
-
     private int _defaultPageSize = 15;
     private MudDataGrid<UnassignedCaseDto> _table = null!;
     private bool _canSearch;
@@ -63,8 +60,7 @@ public partial class UnassignedCasesDashboardComponent
         _previousVisualMode = VisualMode;
         _previousTenantId = TenantId;
 
-        _locations = LocationService.GetVisibleLocations(TenantId)
-                        .ToDictionary(k => k.Id, e => e.Name);
+        _locations = await GetLocationsByTenant(TenantId);
 
         _includeTransferIn = IncludeTransferIn;
         Query.IncludeTransferIn = _includeTransferIn;
@@ -94,8 +90,7 @@ public partial class UnassignedCasesDashboardComponent
         // Reload locations if tenant changed
         if (tenantChanged)
         {
-            _locations = LocationService.GetVisibleLocations(TenantId)
-                .ToDictionary(k => k.Id, e => e.Name);
+            _locations = await GetLocationsByTenant(TenantId);
             _previousTenantId = TenantId;
 
             if (EnsureValidLocationFilter())
@@ -360,6 +355,18 @@ public partial class UnassignedCasesDashboardComponent
             EnrolmentStatus = Query.EnrolmentStatus,
             LocationId = Query.Locations is { Length: > 0 } ? Query.Locations[0] : null
         });
+    }
+
+    private async Task<IDictionary<int, string>> GetLocationsByTenant(string tenantId)
+    {
+        var result = await Service.Send(new GetAllLocationsQuery
+        {
+            TenantId = tenantId
+        });
+
+        return result is { Succeeded: true, Data: not null }
+            ? result.Data.ToDictionary(k => k.Id, e => e.Name)
+            : new Dictionary<int, string>();
     }
 
     private bool EnsureValidLocationFilter()

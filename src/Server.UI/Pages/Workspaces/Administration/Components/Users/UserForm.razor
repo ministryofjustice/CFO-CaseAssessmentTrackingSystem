@@ -1,13 +1,10 @@
-﻿@using Cfo.Cats.Domain.Identity
-@using Cfo.Cats.Application.Common.Interfaces.MultiTenant
-@using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Pages.Users
+﻿@using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Pages.Users
+@using Cfo.Cats.Application.Common.Validators
 
 @inherits MudComponentBase
 
 @inject IValidationService Validator
-@inject ITenantService TenantsService
-@inject RoleManager<ApplicationRole> RoleManager
-@inject UserManager<ApplicationUser> UserManager
+@inject IMediator Mediator
 @inject IStringLocalizer<Users> L
 
 <MudForm Model="@Model" @ref="@_form" Validation="@(Validator.ValidateValue(Model))">
@@ -73,8 +70,8 @@
             <MudText Typo="Typo.caption">@L["Additional Information"]</MudText>
             <MudGrid Class="mt-1">
                 <MudItem xs="12" sm="12" Class="py-0 my=0">
-                    <MudTextField T="string" @bind-Value="CallReference" Label="@L["Call Reference No."]" Variant="Variant.Text" Required Validation="@(new Func<string, IEnumerable<string>>(ValidateCallReferenceNo))"></MudTextField>
-                    <MudTextField T="string" @bind-Value="Message" Label="@L["Notes"]" Lines="4" Sizing="InputSizing.Auto" Variant="Variant.Text" Required Validation="@(new Func<string, IEnumerable<string>>(ValidateNotes))"></MudTextField>
+                    <MudTextField T="string" @bind-Value="CallReference" Immediate="true" Label="@L["Call Reference No."]" Variant="Variant.Text" Required MaxLength="@ValidationConstants.CallReferenceLength" Counter="@ValidationConstants.CallReferenceLength" HelperText="@L["Letters and numbers only, up to 20 characters"]" Validation="@(new Func<string?, IEnumerable<string>>(ValidateCallReferenceNo))"></MudTextField>
+                    <MudTextField T="string" @bind-Value="Message" Immediate="true" Label="@L["Notes"]" Lines="4" Sizing="InputSizing.Auto" Variant="Variant.Text" Required MaxLength="@ValidationConstants.UserNoteLength" Counter="@ValidationConstants.UserNoteLength" HelperText="@L["Up to 255 characters"]" Validation="@(new Func<string, IEnumerable<string>>(ValidateNotes))"></MudTextField>
                 </MudItem>
             </MudGrid>
         </MudItem>

@@ -5,18 +5,16 @@ using Cfo.Cats.Server.UI.Models.NavigationMenu;
 using Cfo.Cats.Server.UI.Services;
 using Cfo.Cats.Server.UI.Services.Navigation;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Routing;
 
 namespace Cfo.Cats.Server.UI.Components.Shared.Layout;
 
 public partial class MegaMenu
 {
-    [Inject] private IAsyncMenuService MenuService { get; set; } = default!;
+    [Inject] private IAsyncMenuService MenuService { get; set; } = null!;
     [Inject] private IWorkspacePreferenceService WorkspacePreferenceService { get; set; } = null!;
     [Inject] private ILogger<MegaMenu> Logger { get; set; } = null!;
-    [Inject] private IApplicationSettings Settings { get; set; } = default!;
 
-    [Inject] private IUsageTracker UsageTracker { get; set; } = default!;
+    [Inject] private IUsageTracker UsageTracker { get; set; } = null!;
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
@@ -24,15 +22,18 @@ public partial class MegaMenu
 
     private NavigationMenuModel _menuModel = null!;
     private string? _defaultWorkspace;
-    private string? _currentUserId;
     
     private bool _loaded;
 
     protected override async Task OnInitializedAsync()
     {
         await LoadMenuIfNeededAsync();
+        WorkspacePreferenceService.OnWorkspacePreferenceChanged += OnWorkspacePreferenceChanged;
         await RefreshWorkspacePreferenceAsync();
     }
+
+    private void OnWorkspacePreferenceChanged()
+        => _ = InvokeAsync(RefreshWorkspacePreferenceAsync);
 
     private async Task LoadMenuIfNeededAsync()
     {
@@ -40,24 +41,15 @@ public partial class MegaMenu
         {
             var state = await AuthState;
             _menuModel = await MenuService.GetFeaturesAsync(state.User);
-            if (state.User.Identity?.IsAuthenticated == true)
-            {
-                _currentUserId = state.User.GetUserProfileFromClaim().UserId;
-            }
             _loaded = true;
         }
     }
 
     private async Task RefreshWorkspacePreferenceAsync()
     {
-        if (string.IsNullOrWhiteSpace(_currentUserId))
-        {
-            return;
-        }
-
         try
         {
-            _defaultWorkspace = await WorkspacePreferenceService.GetHomePageAsync(_currentUserId);
+            _defaultWorkspace = NormalizePath(await WorkspacePreferenceService.GetHomePageAsync());
             await InvokeAsync(StateHasChanged);
         }
         catch (Exception ex)
@@ -68,7 +60,9 @@ public partial class MegaMenu
     
     private async Task ToggleWorkspaceBookmark(string workspaceUrl)
     {
-        var newDefaultWorkspace = _defaultWorkspace == workspaceUrl ? null : workspaceUrl;
+        var normalizedWorkspaceUrl = NormalizePath(workspaceUrl);
+        var isCurrentDefault = string.Equals(_defaultWorkspace, normalizedWorkspaceUrl, StringComparison.OrdinalIgnoreCase);
+        var newDefaultWorkspace = isCurrentDefault ? null : normalizedWorkspaceUrl;
         
         var result = await GetNewMediator().Send(new SetHomePage.Command
         {
@@ -94,6 +88,22 @@ public partial class MegaMenu
         }
     }
 
+    private static string? NormalizePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
+
+        var normalized = path.Trim();
+        if (normalized.Length > 1)
+        {
+            normalized = normalized.TrimEnd('/');
+        }
+
+        return normalized;
+    }
+
     private async Task RecordUsage(NavigationMenuItemLinkModel link)
     {
         if(link.Track)
@@ -102,4 +112,13 @@ public partial class MegaMenu
         }
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            WorkspacePreferenceService.OnWorkspacePreferenceChanged -= OnWorkspacePreferenceChanged;
+        }
+
+        base.Dispose(disposing);
+    }
 }

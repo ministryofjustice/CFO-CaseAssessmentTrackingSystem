@@ -7,7 +7,6 @@ using Cfo.Cats.Server.UI.Services.JsInterop;
 using Cfo.Cats.Server.UI.Services.Navigation;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.Extensions.FileProviders;
 using MudBlazor.Services;
 using MudExtensions.Services;
 using Toolbelt.Blazor.Extensions.DependencyInjection;
@@ -42,7 +41,6 @@ public static class DependencyInjection
 
         services.AddRazorComponents().AddInteractiveServerComponents();
         services.AddCascadingAuthenticationState();
-        services.AddScoped<IdentityUserAccessor>();
         services.AddScoped<IdentityRedirectManager>();
         services.AddScoped<IWorkspacePreferenceService, WorkspacePreferenceService>();
 
@@ -197,7 +195,7 @@ public static class DependencyInjection
         
         app.UseAuthentication();
         
-        // Add session timeout middleware BEFORE authorization
+        // Add session timeout middleware BEFORE authorisation
         app.UseMiddleware<SessionTimeoutMiddleware>();
         
         app.UseAuthorization();

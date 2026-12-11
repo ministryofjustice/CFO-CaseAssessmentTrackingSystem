@@ -1,24 +1,22 @@
 ﻿@using Cfo.Cats.Application.Features.Assessments.Queries
 @using Cfo.Cats.Application.Features.Participants.Commands
 @using Cfo.Cats.Application.Features.Participants.DTOs
-@using Cfo.Cats.Application.Features.Participants.MessageBus
 @using Cfo.Cats.Application.Features.QualityAssurance.Commands
-@using Cfo.Cats.Application.Outbox
 
 @inherits CatsComponentBase
 
-<MudMenu 
-        AnchorOrigin="Origin.BottomLeft" 
-        Label="@ConstantString.Actions" 
-        EndIcon="@Icons.Material.Filled.ArrowDropDown">
+<MudMenu
+    AnchorOrigin="Origin.BottomLeft"
+    Label="@ConstantString.Actions"
+    EndIcon="@Icons.Material.Filled.ArrowDropDown">
+    
     <ChildContent>
-
         @if (Participant.EnrolmentStatus.AllowArchive()
-            && (Participant.OwnerId is null
-            || UserProfile.UserId == Participant.OwnerId
-            || (!string.IsNullOrEmpty(UserProfile.TenantId)
-                && !string.IsNullOrEmpty(Participant.OwnerTenantId)
-                && Participant.OwnerTenantId.StartsWith(UserProfile.TenantId, StringComparison.Ordinal))))
+             && (Participant.OwnerId is null
+                 || UserProfile.UserId == Participant.OwnerId
+                 || (!string.IsNullOrEmpty(UserProfile.TenantId)
+                     && !string.IsNullOrEmpty(Participant.OwnerTenantId)
+                     && Participant.OwnerTenantId.StartsWith(UserProfile.TenantId, StringComparison.Ordinal))))
         {
             <MudMenuItem Icon="@Icons.Material.Filled.Delete" IconColor="Color.Error" OnClick="@Archive">Archive</MudMenuItem>
         }
@@ -27,7 +25,7 @@
         {
             <MudMenuItem Icon="@Icons.Material.Filled.Delete" IconColor="Color.Error" OnClick="@Unarchive">Unarchive</MudMenuItem>
         }
-        
+
         @if (Participant.EnrolmentStatus.AllowSubmitToPqa())
         {
             <MudMenuItem Icon="@Icons.Material.Filled.Send" IconColor="Color.Primary" OnClick="@SubmitToPqa">Submit to Provider QA</MudMenuItem>
@@ -43,17 +41,17 @@
         {
             <MudMenuItem Icon="@Icons.Material.Filled.Map" IconColor="Color.Primary" OnClick="@OpenAdjustLocationDialog">
                 @ConstantString.ChangeEnrolmentLocation
-            </MudMenuItem>            
+            </MudMenuItem>
         }
 
-        @if (_canForceUpdate  && Participant.IsActive)
+        @if (_canForceUpdate && Participant.IsActive)
         {
             <MudMenuItem Icon="@Icons.Material.Filled.LocationSearching" IconColor="Color.Primary" OnClick="@SetStickyLocation">
                 @ConstantString.SetStickyLocation
-            </MudMenuItem>    
+            </MudMenuItem>
             <MudMenuItem Icon="@Icons.Material.Filled.Sync" IconColor="Color.Primary" OnClick="@SyncRecord">
                 @ConstantString.ForceDataSync
-            </MudMenuItem>   
+            </MudMenuItem>
         }
 
     </ChildContent>
@@ -63,14 +61,11 @@
 {
     private bool _canForceUpdate;
 
-    [CascadingParameter]
-    protected ParticipantSummaryDto Participant { get; set; } = null!;
+    [CascadingParameter] protected ParticipantSummaryDto Participant { get; set; } = null!;
 
-    [CascadingParameter] 
-    private Task<AuthenticationState> AuthState { get; set; } = null!;
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
-    [CascadingParameter] 
-    public UserProfile UserProfile { get; set; } = null!;
+    [CascadingParameter] public UserProfile UserProfile { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -81,14 +76,14 @@
     private async Task Archive()
     {
         var command = new ArchiveCase.Command()
-            {
-                ParticipantId = Participant.Id
-            };
+        {
+            ParticipantId = Participant.Id
+        };
 
         var parameters = new DialogParameters<ArchiveCaseDialog>()
-            {
-                { x => x.Model,command}
-            };
+        {
+            { x => x.Model, command }
+        };
 
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
         var dialog = await DialogService.ShowAsync<ArchiveCaseDialog>("Archive Case", parameters, options);
@@ -108,7 +103,7 @@
             {
                 ShowActionFailure("Failed to archive", result);
             }
-        }    
+        }
     }
 
     protected async Task Suspend()
@@ -124,9 +119,9 @@
         if (dialogResult?.Canceled is not true)
         {
             var command = new SuspendCase.Command()
-                {
-                    ParticipantId = Participant.Id
-                };
+            {
+                ParticipantId = Participant.Id
+            };
 
             var result = await GetNewMediator().Send(command);
             if (result.Succeeded)
@@ -142,18 +137,18 @@
     }
 
     private async Task SubmitToPqa()
-    { 
+    {
         DialogParameters<ConfirmationWithNotesDialog> parameters;
         var justificationRequired = await AssessmentJustificationRequired();
-         
+
         if (justificationRequired)
         {
             parameters = new DialogParameters<ConfirmationWithNotesDialog>
             {
                 { x => x.ContentText, "Are you sure you would like to submit this case to Provider QA?" },
                 { x => x.NoteLabel, "If fewer than two reds have been achieved, a justification is required" },
-                { x => x.MandatoryNote, true},
-                { x => x.PreviousJustification, Participant.AssessmentJustification}
+                { x => x.MandatoryNote, true },
+                { x => x.PreviousJustification, Participant.AssessmentJustification }
             };
         }
         else
@@ -162,7 +157,7 @@
             {
                 { x => x.ContentText, "Are you sure you would like to submit this case to Provider QA?" },
                 { x => x.NoteLabel, "If two or more reds have been achieved, no justification is required" },
-                { x => x.MandatoryNote, false}
+                { x => x.MandatoryNote, false }
             };
         }
 
@@ -210,7 +205,7 @@
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
 
         var dialog = await DialogService.ShowAsync<RightToWorkDialog>
-        (ConstantString.RightToWork, parameters, options);
+            (ConstantString.RightToWork, parameters, options);
 
         var state = await dialog.Result;
 
@@ -226,7 +221,7 @@
         {
             { x => x.UserProfile, this.UserProfile },
             { x => x.ParticipantId, this.Participant.Id },
-            { x => x.JustificationReason, this.Participant.EnrolmentLocationJustification}
+            { x => x.JustificationReason, this.Participant.EnrolmentLocationJustification }
         };
 
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
@@ -254,10 +249,16 @@
 
         if (result!.Canceled == false)
         {
-            var sync = new SyncParticipantCommand(Participant.Id);
-            var unitOfWork = GetNewUnitOfWork();
-            await unitOfWork.DbContext.InsertOutboxMessage(sync);
-            await unitOfWork.SaveChangesAsync();
+            var syncResult = await GetNewMediator().Send(
+                new QueueParticipantSync.Command
+                {
+                    ParticipantId = Participant.Id
+                });
+
+            if (syncResult.Succeeded is false)
+            {
+                ShowActionFailure("Failed to queue participant data sync", syncResult);
+            }
         }
     }
 
@@ -266,7 +267,7 @@
         // Show Dialog
         var parameters = new DialogParameters<SetStickyLocationDialog>
         {
-            { x => x.ParticipantId,  Participant.Id  }
+            { x => x.ParticipantId, Participant.Id }
         };
 
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
@@ -285,9 +286,9 @@
     {
         // Show Dialog
         var parameters = new DialogParameters<ConsentDialog>
-            {
+        {
             { x => x.Model, new AddConsent.Command() { ParticipantId = Participant.Id } }
-            };
+        };
 
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
 
@@ -313,10 +314,11 @@
                     }
                 </ul>
             </div>
-    , Severity.Error, options => {
-        options.RequireInteraction = true;
-        options.SnackbarVariant = Variant.Text;
-    } );
+            , Severity.Error, options =>
+            {
+                options.RequireInteraction = true;
+                options.SnackbarVariant = Variant.Text;
+            });
     }
 
     private async Task<bool> AssessmentJustificationRequired()
@@ -324,9 +326,9 @@
         var justificationRequired = true;
 
         var query = new GetAssessmentScores.Query()
-                {
-                    ParticipantId = Participant.Id
-                };
+        {
+            ParticipantId = Participant.Id
+        };
 
         var result = await GetNewMediator().Send(query);
 
@@ -342,23 +344,23 @@
                 {
                     justificationRequired = false;
                 }
-            }          
+            }
         }
 
         return justificationRequired;
     }
-    
+
     private async Task Unarchive()
     {
         var command = new UnarchiveCase.Command()
-            {
-                ParticipantId = Participant.Id
-            };
+        {
+            ParticipantId = Participant.Id
+        };
 
         var parameters = new DialogParameters<UnarchiveCaseDialog>()
-            {
-                { x => x.Model,command}
-            };
+        {
+            { x => x.Model, command }
+        };
 
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
         var dialog = await DialogService.ShowAsync<UnarchiveCaseDialog>("Unarchive Case", parameters, options);

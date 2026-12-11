@@ -1,8 +1,5 @@
-@using Cfo.Cats.Application.Common.Interfaces.Identity
-@using Cfo.Cats.Application.Features.Identity.DTOs
-@using Cfo.Cats.Application.Common.Interfaces.MultiTenant;
 @using Cfo.Cats.Application.Features.Tenants.DTOs
-@inject ITenantService TenantService
+@inject IMediator Mediator
 
 <MudSelectExtended T="TenantDto"
                    ItemCollection="@_tenants"
@@ -30,4 +27,4 @@
                             </MudStack>
                         </MudStack>
                     </ItemTemplate>
-                   </MudSelectExtended>
+</MudSelectExtended>

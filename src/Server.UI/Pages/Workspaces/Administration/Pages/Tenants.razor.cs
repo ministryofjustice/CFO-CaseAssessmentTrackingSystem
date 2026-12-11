@@ -95,7 +95,6 @@ public partial class Tenants
 
         if (!state!.Canceled)
         {
-            TenantService.Refresh();
             await LoadData();
         }
     }
@@ -118,9 +117,7 @@ public partial class Tenants
 
         if (!state!.Canceled)
         {
-            TenantService.Refresh();
             await LoadData();
         }
     }
-
 }

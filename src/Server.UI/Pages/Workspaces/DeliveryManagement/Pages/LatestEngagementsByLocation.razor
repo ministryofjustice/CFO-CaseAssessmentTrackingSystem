@@ -2,6 +2,7 @@
 @inherits CatsComponentBase
 @attribute [Authorize(Policy = SecurityPolicies.AuthorizedUser)]
 
+@using System.Globalization
 @using ApexCharts
 @using Cfo.Cats.Application.Features.Participants.DTOs
 @using Cfo.Cats.Application.Features.Participants.Queries
@@ -17,7 +18,7 @@
     </MudText>
     <MudText Typo="Typo.body1" Class="mt-1">
         <strong>Last 3 months</strong> counts participants whose most recent engagement was on or after
-        @(GetParticipantsLatestEngagement.RecencyThreshold.ToString("d")).
+        @(GetParticipantsLatestEngagement.RecencyThreshold.ToString("d", CultureInfo.CurrentCulture)).
         <strong>More than 3 months ago</strong> counts participants who last engaged before that date, or who have never engaged.
     </MudText>
 </MudAlert>
@@ -44,7 +45,7 @@
 
     <MudButton Size="MudBlazor.Size.Small" Variant="Variant.Text" OnClick="@ShowLocationDialog"
                EndIcon="@Icons.Material.Filled.KeyboardArrowDown">
-        @(_selectedLocationId == 0 ? "All Locations" : _locations[_selectedLocationId])
+        @GetSelectedLocationLabel()
     </MudButton>
 
     <MudMenu Size="MudBlazor.Size.Small" Variant="Variant.Text"
@@ -92,7 +93,7 @@ else if (_data is null)
 {
     <MudAlert Severity="Severity.Warning">Unable to load the latest engagements breakdown.</MudAlert>
 }
-else if (_data.Records.Length == 0)
+else if (_data.Records is null || _data.Records.Length == 0)
 {
     <MudAlert Severity="Severity.Info">No participants match the current filters.</MudAlert>
 }
@@ -162,7 +163,7 @@ else
                     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
                         @if(context.HasEngaged)
                         {
-                            <MudText>@context.EngagedOn?.ToString("d")</MudText>
+                            <MudText>@context.EngagedOn?.ToString("d", CultureInfo.CurrentCulture)</MudText>
                             @if (context.HasEngagedRecently is false)
                             {
                                 <MudTooltip Text="This participant has not engaged in the last 3 months.">

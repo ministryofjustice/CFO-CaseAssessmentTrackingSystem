@@ -1,19 +1,12 @@
-﻿@page "/identity/roles"
-@using LazyCache
+@page "/identity/roles"
+@using Cfo.Cats.Application.Features.Identity.Commands
 @using Cfo.Cats.Application.Features.Identity.DTOs
-@using Cfo.Cats.Domain.Identity
+@using Cfo.Cats.Application.Features.Identity.Queries
 @using Cfo.Cats.Server.UI.Pages.Identity.Roles.Components
-@using System.Security.Claims
-@using System.ComponentModel
-@using System.Reflection
-@using Cfo.Cats.Application.SecurityConstants
-@using Cfo.Cats.Infrastructure.Constants.ClaimTypes
 
 @attribute [Authorize(Policy = SecurityPolicies.SystemFunctionsRead)]
 @inherits CatsComponentBase
 
-
-@inject IAppCache Cache
 @inject IStringLocalizer<Roles> L
 
 <PageTitle>@Title</PageTitle>
@@ -36,13 +29,13 @@
                     <MudText Typo="Typo.caption">@Title</MudText>
                 </div>
             </div>
-            <div class="flex-grow-1"/>
+            <div class="flex-grow-1"></div>
             <div class="d-flex flex-column justify-end">
                 <div class="d-flex">
                     <MudHidden Breakpoint="Breakpoint.SmAndDown">
                         <MudButton Variant="Variant.Filled"
                                    Size="Size.Small"
-                                   OnClick="OnRefresh"
+                                   OnClick="@OnRefresh"
                                    Disabled="@_loading"
                                    StartIcon="@Icons.Material.Filled.Refresh"  
                                    Color="Color.Secondary">
@@ -54,7 +47,7 @@
                                       Color="Color.Primary"
                                        StartIcon="@Icons.Material.Filled.Add"
                                        Size="Size.Small"
-                                       OnClick="OnCreate">
+                                       OnClick="@OnCreate">
                                 @ConstantString.New
                             </MudButton>
                         }
@@ -63,7 +56,7 @@
                             <MudButton Variant="Variant.Filled" Color="Color.Error"
                                        StartIcon="@Icons.Material.Filled.Delete"
                                        Disabled="@(!(_selectedItems.Count > 0))"
-                                       OnClick="OnDeleteChecked"
+                                       OnClick="@OnDeleteChecked"
                                        Size="Size.Small">
                                 @ConstantString.Delete
                             </MudButton>
@@ -80,7 +73,7 @@
                         }
                         @if (_canImport)
                         {
-                            <MudFileUpload T="IBrowserFile" FilesChanged="OnImportData" Accept=".xlsx" Style="margin-top:0px;">
+                            <MudFileUpload T="IBrowserFile" FilesChanged="OnImportData" Accept=".xlsx" Style="margin-top:0;">
                                 <CustomContent>
                                     <MudButton HtmlTag="label"
                                                Size="Size.Small"
@@ -109,7 +102,7 @@
                             <MudButton Variant="Variant.Filled" Color="Color.Primary"
                                        StartIcon="@Icons.Material.Filled.Add"
                                        Size="Size.Small"
-                                       OnClick="OnCreate"
+                                       OnClick="@OnCreate"
                                        Style="margin-right: 4px; margin-bottom:4px"
                                        IconColor="Color.Surface">
                                 @ConstantString.New
@@ -120,7 +113,7 @@
                             <MudButton Variant="Variant.Filled" Color="Color.Error"
                                        StartIcon="@Icons.Material.Filled.Delete"
                                        Disabled="@(!(_selectedItems.Count > 0))"
-                                       OnClick="OnDeleteChecked"
+                                       OnClick="@OnDeleteChecked"
                                        Size="Size.Small"
                                        Style="margin-right: 4px; margin-bottom:4px"
                                        IconColor="Color.Surface">
@@ -192,21 +185,15 @@
 <PermissionsDrawer OnAssignAllChanged="OnAssignAllChangedHandler" Waiting="@_processing" OnOpenChanged="OnOpenChangedHandler" Open="_showPermissionsDrawer" Permissions="_permissions" OnAssignChanged="OnAssignChangedHandler"></PermissionsDrawer>
 
 @code{
-    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
-    private RoleManager<ApplicationRole> _roleManager = default!;
+    [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
     private string? Title { get; set; }
     private bool _processing;
-    private string _currentRoleName = string.Empty;
     private int _defaultPageSize = 15;
     private HashSet<ApplicationRoleDto> _selectedItems = new();
     private readonly ApplicationRoleDto _currentDto = new() { Id = "", Name = ""};
     private string _searchString = string.Empty; 
 
-    private TimeSpan RefreshInterval => TimeSpan.FromSeconds(60);
-    private LazyCacheEntryOptions Options => new LazyCacheEntryOptions().SetAbsoluteExpiration(RefreshInterval, ExpirationMode.LazyExpiration);
-
     private List<PermissionModel> _permissions = new();
-    private IList<Claim> _assignedClaims = default!;
     private MudDataGrid<ApplicationRoleDto> _table = null!;
     private bool _canCreate;
     private bool _canSearch;
@@ -221,7 +208,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _roleManager = ScopedServices.GetRequiredService<RoleManager<ApplicationRole>>();
         Title = L[_currentDto.GetClassDescription()];
         var state = await AuthState;
         _canCreate = (await AuthService.AuthorizeAsync(state.User, SecurityPolicies.SystemFunctionsWrite)).Succeeded;
@@ -238,16 +224,26 @@
         try
         {
             _loading = true;
-            var items = await _roleManager.Roles
-                .Where(x => x.Name!.ToLower().Contains(_searchString) || x.Description!.ToLower().Contains(_searchString))
-                .EfOrderBySortDefinitions(state)
-                .Skip(state.Page * state.PageSize).Take(state.PageSize)
-                .Select(x => new ApplicationRoleDto
-                    { Id = x.Id, Name = x.Name!, Description = x.Description, NormalizedName = x.NormalizedName })
-                .ToListAsync();
-            var total = await _roleManager.Roles.CountAsync(x =>
-                x.Name!.ToLower().Contains(_searchString) || x.Description!.ToLower().Contains(_searchString));
-            return new GridData<ApplicationRoleDto> { TotalItems = total, Items = items };
+            var sortDefinition = state.SortDefinitions.FirstOrDefault();
+            var query = new GetApplicationRolesWithPagination.Query
+            {
+                PageNumber = state.Page + 1,
+                PageSize = state.PageSize,
+                Keyword = _searchString,
+                OrderBy = string.IsNullOrWhiteSpace(sortDefinition?.SortBy) ? nameof(ApplicationRoleDto.Name) : sortDefinition.SortBy,
+                SortDirection = sortDefinition?.Descending ?? true
+                    ? nameof(SortDirection.Descending)
+                    : nameof(SortDirection.Ascending)
+            };
+
+            var result = await GetNewMediator().Send(query, cancellationToken);
+            if (result is { Succeeded: true, Data: not null })
+            {
+                return new GridData<ApplicationRoleDto> { TotalItems = result.Data.TotalItems, Items = result.Data.Items };
+            }
+
+            Snackbar.Add(result.ErrorMessage, Severity.Error);
+            return new GridData<ApplicationRoleDto> { TotalItems = 0, Items = [] };
         }
         finally
         {
@@ -255,13 +251,13 @@
         }
     }
 
-    private async Task OnSearch(string text)
+    private async Task OnSearch(string? text)
     {
         if (_loading)
         {
             return;
         }
-        _searchString = text.ToLower();
+        _searchString = text ?? string.Empty;
         await _table.ReloadServerData();
     }
 
@@ -280,13 +276,10 @@
 
         if (!result!.Canceled)
         {
-            var applicationRole = new ApplicationRole
+            var state = await GetNewMediator().Send(new CreateRole.Command
             {
-                Name = model.Name,
-                Description = model.Description
-            };
-
-            var state = await _roleManager.CreateAsync(applicationRole);
+                Role = model
+            });
 
             if (state.Succeeded)
             {
@@ -295,7 +288,7 @@
             }
             else
             {
-                Snackbar.Add($"{string.Join(",", state.Errors.Select(x => x.Description).ToArray())}", Severity.Error);
+                Snackbar.Add(state.ErrorMessage, Severity.Error);
             }
         }
     }
@@ -311,21 +304,19 @@
         var result = await dialog.Result;
         if (!result!.Canceled)
         {
-            var role = await _roleManager.Roles.FirstOrDefaultAsync(r => r.Id == item.Id);
-            if (role is not null)
+            var state = await GetNewMediator().Send(new UpdateRole.Command
             {
-                role.Description = item.Description;
-                role.Name = item.Name;
-                var state = await _roleManager.UpdateAsync(role);
-                if (state.Succeeded)
-                {
-                    Snackbar.Add($"{ConstantString.UpdateSuccess}", Severity.Info);
-                    await OnRefresh();
-                }
-                else
-                {
-                    Snackbar.Add($"{string.Join(",", state.Errors.Select(x => x.Description).ToArray())}", Severity.Error);
-                }
+                Role = item
+            });
+
+            if (state.Succeeded)
+            {
+                Snackbar.Add($"{ConstantString.UpdateSuccess}", Severity.Info);
+                await OnRefresh();
+            }
+            else
+            {
+                Snackbar.Add(state.ErrorMessage, Severity.Error);
             }
         }
     }
@@ -333,25 +324,23 @@
     private async Task OnSetPermissions(ApplicationRoleDto item)
     {
         _showPermissionsDrawer = true;
-        _permissions = new List<PermissionModel>();
-        _currentRoleName = item.Name!;
-        _permissions = await GetAllPermissions(item);
+        _permissions = await GetAllPermissions(item.Id);
     }
 
-    private async Task<List<PermissionModel>> GetAllPermissions(ApplicationRoleDto dto)
+    private async Task<List<PermissionModel>> GetAllPermissions(string roleId)
     {
-        async Task<IList<Claim>> GetClaims(string roleId)
+        var result = await GetNewMediator().Send(new GetRolePermissions.Query
         {
-            var role = await _roleManager.Roles.FirstOrDefaultAsync(r => r.Id == dto.Id) ?? throw new NotFoundException($"not found application role: {roleId}");
-            var claims = await _roleManager.GetClaimsAsync(role);
-            return claims;
+            RoleId = roleId
+        });
+
+        if (result is { Succeeded: true, Data: not null })
+        {
+            return result.Data;
         }
 
-        var key = $"get-claims-by-{dto.Id}";
-        _assignedClaims = await Cache.GetOrAddAsync(key, async () => await GetClaims(dto.Id), Options);
-        var allPermissions = new List<PermissionModel>();
-       
-        return allPermissions;
+        Snackbar.Add(result.ErrorMessage, Severity.Error);
+        return [];
     }
 
     private Task OnOpenChangedHandler(bool state)
@@ -366,26 +355,22 @@
         {
             _processing = true;
             var roleId = model.RoleId!;
-            var role = await _roleManager.Roles.FirstOrDefaultAsync (r => r.Id == roleId) ?? throw new NotFoundException($"Application role {roleId} Not Found.");
             model.Assigned = !model.Assigned;
-            if (model is { Assigned: true, ClaimType: not null, ClaimValue: not null })
+            var result = await GetNewMediator().Send(new UpdateRolePermissions.Command
             {
-                await _roleManager.AddClaimAsync(role, new Claim(model.ClaimType, model.ClaimValue));
-                Snackbar.Add($"{L["Permission assigned successfully"]}", Severity.Info);
-            }
-            else
-            {
-                var removed = _assignedClaims.FirstOrDefault(x => x.Value == model.ClaimValue);
-                if (removed is not null)
-                {
-                    await _roleManager.RemoveClaimAsync(role, removed);
-                }
+                RoleId = roleId,
+                Permissions = [model]
+            });
 
-                Snackbar.Add($"{L["Permission removed successfully"]}", Severity.Info);
+            if (result.Succeeded is false)
+            {
+                Snackbar.Add(result.ErrorMessage, Severity.Error);
+                return;
             }
 
-            var key = $"get-claims-by-{role.Id}";
-            Cache.Remove(key);
+            Snackbar.Add(model.Assigned
+                ? $"{L["Permission assigned successfully"]}"
+                : $"{L["Permission removed successfully"]}", Severity.Info);
         }
         finally
         {
@@ -399,31 +384,19 @@
         {
             _processing = true;
             var roleId = models.First().RoleId;
-            var role = await _roleManager.Roles.FirstOrDefaultAsync(r => r.Id == roleId!) 
-                       ?? throw new NotFoundException($"not found application role: {roleId}");
-            foreach (var model in models)
+            var result = await GetNewMediator().Send(new UpdateRolePermissions.Command
             {
-                if (model.Assigned)
-                {
-                    if (model.ClaimType is not null)
-                    {
-                        await _roleManager.AddClaimAsync(role, new Claim(model.ClaimType, model.ClaimValue));
-                    }
-                }
-                else
-                {
-                    var removed = _assignedClaims.FirstOrDefault(x => x.Value == model.ClaimValue);
-                    if (removed is not null)
-                    {
-                        await _roleManager.RemoveClaimAsync(role, removed);
-                    }
-                }
+                RoleId = roleId!,
+                Permissions = models
+            });
+
+            if (result.Succeeded is false)
+            {
+                Snackbar.Add(result.ErrorMessage, Severity.Error);
+                return;
             }
 
             Snackbar.Add($"{L["Authorization has been changed"]}", Severity.Info);
-            await Task.Delay(300);
-            var key = $"get-claims-by-{role.Id}";
-            Cache.Remove(key);
         }
         finally
         {
@@ -443,17 +416,18 @@
         var result = await dialog.Result;
         if (!result!.Canceled)
         {
-            var deleteRoles = await _roleManager.Roles.Where(x => x.Id == dto.Id).ToListAsync();
-            foreach (var role in deleteRoles)
+            var deleteResult = await GetNewMediator().Send(new DeleteRole.Command
             {
-                var deleteResult = await _roleManager.DeleteAsync(role);
-                if (!deleteResult.Succeeded)
-                {
-                    Snackbar.Add($"{string.Join(",", deleteResult.Errors.Select(x => x.Description).ToArray())}", Severity.Error);
-                    return;
-                }
+                RoleId = dto.Id
+            });
+
+            if (deleteResult.Succeeded is false)
+            {
+                Snackbar.Add(deleteResult.ErrorMessage, Severity.Error);
+                return;
             }
 
+            _selectedItems.RemoveWhere(x => x.Id == dto.Id);
             Snackbar.Add($"{ConstantString.DeleteSuccess}", Severity.Info);
             await OnRefresh();
         }
@@ -461,40 +435,60 @@
 
     private async Task OnDeleteChecked()
     {
+        var rolesResult = await GetNewMediator().Send(new GetApplicationRoles.Query());
+        var existingRoleIds = rolesResult is { Succeeded: true, Data: not null }
+            ? rolesResult.Data.Select(x => x.Id).ToHashSet(StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
+
+        _selectedItems.RemoveWhere(x => string.IsNullOrWhiteSpace(x.Id) || existingRoleIds.Contains(x.Id) is false);
+
+        var selectedRoles = _selectedItems
+            .Where(x => string.IsNullOrWhiteSpace(x.Id) is false)
+            .DistinctBy(x => x.Id)
+            .ToList();
+
+        if (selectedRoles.Count == 0)
+        {
+            return;
+        }
+
         var deleteContent = ConstantString.DeleteConfirmation;
+        var roleNames = string.Join(", ", selectedRoles.Select(x => x.Name));
         var parameters = new DialogParameters<ConfirmationDialog>
         {
-            { x => x.ContentText, string.Format(deleteContent, _selectedItems.Count) }
+            { x => x.ContentText, string.Format(deleteContent, roleNames) }
         };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
         var dialog = await DialogService.ShowAsync<ConfirmationDialog>(ConstantString.DeleteConfirmationTitle, parameters, options);
         var result = await dialog.Result;
         if (!result!.Canceled)
         {
-            var deleteId = _selectedItems.Select(x => x.Id).ToArray();
-            var deleteRoles = await _roleManager.Roles.Where(x => deleteId.Contains(x.Id)).ToListAsync();
-            foreach (var role in deleteRoles)
+            foreach (var roleId in selectedRoles.Select(x => x.Id))
             {
-                var deleteResult = await _roleManager.DeleteAsync(role);
-                if (!deleteResult.Succeeded)
+                var deleteResult = await GetNewMediator().Send(new DeleteRole.Command
                 {
-                    Snackbar.Add($"{string.Join(",", deleteResult.Errors.Select(x => x.Description).ToArray())}", Severity.Error);
+                    RoleId = roleId
+                });
+                if (deleteResult.Succeeded is false)
+                {
+                    Snackbar.Add(deleteResult.ErrorMessage, Severity.Error);
                     return;
                 }
             }
 
+            _selectedItems.Clear();
             Snackbar.Add($"{ConstantString.DeleteSuccess}", Severity.Info);
             await OnRefresh();
         }
     }
 
-    private Task OnExport()
+    private Task OnImportData(IBrowserFile? file)
     {
-        return Task.CompletedTask;
-    }
+        if (file is null)
+        {
+            return Task.CompletedTask;
+        }
 
-    private Task OnImportData(IBrowserFile file)
-    {
         _uploading = true;
         _uploading = false;
         return Task.CompletedTask;

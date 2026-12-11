@@ -1,19 +1,16 @@
-using System.Linq.Expressions;
-using System.Security.Claims;
-using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Identity.Commands;
 using Cfo.Cats.Application.Features.Identity.DTOs;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Features.Identity.Notifications.IdentityEvents;
+using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Application.SecurityConstants;
 using Cfo.Cats.Domain.Common.Enums;
-using Cfo.Cats.Domain.Identity;
 using Cfo.Cats.Infrastructure.Constants;
 using Cfo.Cats.Infrastructure.Services;
 using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Pages.Users;
 
@@ -21,22 +18,18 @@ public partial class Users
 {
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
 
-    private UserManager<ApplicationUser> _userManager = null!;
-    private RoleManager<ApplicationRole> _roleManager = null!;
-
     [CascadingParameter] public UserProfile UserProfile { get; set; } = null!;
 
-    private ApplicationUser? _currentUser;
     private IEnumerable<string> _currentRoles = [];
-    private int _defaultPageSize = 9;
+    private readonly int _defaultPageSize = 9;
     private readonly ApplicationUserDto _currentDto = new();
     private string _searchString = string.Empty;
     private string? _selectedTenantId;
     private string Title { get; set; } = "Users";
     private readonly List<PermissionModel> _permissions = new();
-    private readonly IList<Claim> _assignedClaims = null!;
     private List<ApplicationUserDto> _pagedUsers = new();
-    private HashSet<string> _expandedUsers = new();
+    private Dictionary<string, string> _userDisplayNames = new();
+    private readonly HashSet<string> _expandedUsers = new();
     private bool _initialised;
     private bool _processing;
     private bool _showPermissionsDrawer;
@@ -68,12 +61,9 @@ public partial class Users
         _initialised = false;
 
         Title = L[_currentDto.GetClassDescription()];
-        _roleManager = ScopedServices.GetRequiredService<RoleManager<ApplicationRole>>();
-        _userManager = ScopedServices.GetRequiredService<UserManager<ApplicationUser>>();
 
         var state = await AuthState;
-        _currentUser = await _userManager.GetUserAsync(state.User);
-        _currentRoles = await _userManager.GetRolesAsync(_currentUser!);
+        _currentRoles = UserProfile.AssignedRoles;
 
         _policies ??= new()
         {
@@ -102,19 +92,25 @@ public partial class Users
         _canManagePermissions = _policies.GetValueOrDefault(SecurityPolicies.SystemFunctionsWrite);
         _canMarkUserInReview = _policies.GetValueOrDefault(SecurityPolicies.MarkUserInReview);
 
-        _roles = await _roleManager.Roles
-            .ProjectTo<ApplicationRoleDto>(Mapper.ConfigurationProvider)
-            .ToListAsync();
+        var rolesResult = await GetNewMediator().Send(new GetApplicationRoles.Query());
+        _roles = rolesResult is { Succeeded: true, Data: not null }
+            ? rolesResult.Data.ToList()
+            : [];
 
-        _roleNames = _roles.OrderBy(x => x.Name).Select(x => x.Name);
+        _roleNames = _roles.OrderBy(x => x.Name, StringComparer.CurrentCulture).Select(x => x.Name);
 
-        _tenants = TenantsService.DataSource
-            .Where(x => x.Id.StartsWith(_currentUser!.TenantId!))
-            .OrderBy(t => t.Id)
-            .ToDictionary(k => k.Id, v => v.Name);
+        var tenantsResult = await GetNewMediator().Send(new GetAllTenantsQuery
+        {
+            UserProfile = UserProfile
+        });
+
+        _tenants = tenantsResult is { Succeeded: true, Data: not null }
+            ? tenantsResult.Data.OrderBy(t => t.Id, StringComparer.CurrentCulture).ToDictionary(k => k.Id, v => v.Name)
+            : new Dictionary<string, string>();
 
         UsersStateContainer.OnChange += OnPresenceChanged;
         await RefreshOnlineUsersAsync();
+        await RefreshVisibleUsersAsync();
         
         await LoadUsersAsync();
 
@@ -135,38 +131,34 @@ public partial class Users
 
     private bool IsOnline(string username) => _onlineUsers.Contains(username);
 
-    private Expression<Func<ApplicationUser, bool>> CreateSearchPredicate() =>
-        x =>
-            (x.UserName!.Contains(_searchString) || x.Email!.Contains(_searchString) ||
-             x.DisplayName!.Contains(_searchString) || x.PhoneNumber!.Contains(_searchString))
-            && (_searchRole == null ||
-                (_searchRole != null && x.UserRoles.Any(userRole => userRole.Role.Name == _searchRole)))
-            && (_selectedTenantId == null || (_selectedTenantId != null && x.TenantId == _selectedTenantId))
-            && (_selectedStatus == null || x.Status == _selectedStatus);
-
     private async Task LoadUsersAsync()
     {
         try
         {
             _loading = true;
 
-            var query = _userManager.Users.Where(CreateSearchPredicate());
-            var filteredQuery = query.Where(x => x.TenantId!.StartsWith(_currentUser!.TenantId!));
-            
-            var items = await filteredQuery
-                .Include(x => x.UserRoles)
-                .Include(x => x.Superior)
-                .OrderBy(x => x.Email)
-                .Skip((_currentPage - 1) * _defaultPageSize)
-                .Take(_defaultPageSize)
-                .ProjectTo<ApplicationUserDto>(Mapper.ConfigurationProvider)
-                .ToListAsync();
-            
-            var total = await filteredQuery.CountAsync();
-            
-            _totalPages = (int)Math.Ceiling(total / (double)_defaultPageSize);
-            _totalItems = total;
-            _pagedUsers = items;
+            var result = await GetNewMediator().Send(new GetUsersForAdministration.Query
+            {
+                SearchString = _searchString,
+                TenantId = _selectedTenantId,
+                RoleName = _searchRole,
+                Status = _selectedStatus,
+                PageNumber = _currentPage,
+                PageSize = _defaultPageSize
+            });
+
+            if (result is { Succeeded: true, Data: not null })
+            {
+                _totalPages = result.Data.TotalPages;
+                _totalItems = result.Data.TotalItems;
+                _pagedUsers = result.Data.Items.ToList();
+            }
+            else
+            {
+                _totalPages = 0;
+                _totalItems = 0;
+                _pagedUsers = [];
+            }
         }
         finally
         {
@@ -182,23 +174,19 @@ public partial class Users
             return;
         }
 
-        _searchString = text!.ToLower();
+        _searchString = text!.ToLowerInvariant();
         _currentPage = 1;
         await LoadUsersAsync();
     }
 
-    private async Task OnRefresh()
-    {
-        TenantsService.Refresh();
-        await LoadUsersAsync();
-    }
+    private Task OnRefresh() => LoadUsersAsync();
 
     private async Task OnExport()
     {
         try
         {
             _downloading = true;
-            var result = await GetNewMediator().Send(new Application.Features.Identity.Commands.ExportUsers.Command()
+            var result = await GetNewMediator().Send(new ExportUsers.Command()
             {
                 TenantId = _selectedTenantId,
                 SearchString = _searchString,
@@ -225,22 +213,30 @@ public partial class Users
 
     private async Task ShowCreateUserDialog(ApplicationUserDto model, string title)
     {
-        var parameters = new DialogParameters<UserFormDialog>
-        {
-            { x => x.Model, model }
-        };
         var options = new DialogOptions
             { CloseButton = true, CloseOnEscapeKey = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
-        var dialog = await DialogService.ShowAsync<UserFormDialog>(title, parameters, options);
-        var result = await dialog.Result;
 
-        if (!result!.Canceled)
+        while (true)
         {
-            await ProcessUserCreation(model);
-        }
-        else
-        {
-            await OnRefresh();
+            var parameters = new DialogParameters<UserFormDialog>
+            {
+                { x => x.Model, model },
+                { x => x.IsCreateMode, true }
+            };
+
+            var dialog = await DialogService.ShowAsync<UserFormDialog>(title, parameters, options);
+            var result = await dialog.Result;
+
+            if (result!.Canceled)
+            {
+                await OnRefresh();
+                return;
+            }
+
+            if (await ProcessUserCreation(model))
+            {
+                return;
+            }
         }
     }
 
@@ -259,7 +255,8 @@ public partial class Users
     {
         var parameters = new DialogParameters<UserFormDialog>
         {
-            { x => x.Model, model }
+            { x => x.Model, model },
+            { x => x.IsCreateMode, false }
         };
         var options = new DialogOptions
             { CloseButton = true, CloseOnEscapeKey = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
@@ -276,72 +273,46 @@ public partial class Users
         }
     }
 
-    private async Task ProcessUserCreation(ApplicationUserDto model)
+    private async Task<bool> ProcessUserCreation(ApplicationUserDto model)
     {
-        var applicationUser = Mapper.Map<ApplicationUser>(model);
-        applicationUser.EmailConfirmed = true;
-        applicationUser.Status = UserStatus.PendingActivation;
-        applicationUser.TwoFactorEnabled = true;
-        applicationUser.PhoneNumberConfirmed = string.IsNullOrWhiteSpace(applicationUser.PhoneNumber) == false;
-
-        var identityResult = await _userManager.CreateAsync(applicationUser);
-        if (!identityResult.Succeeded)
+        var result = await GetNewMediator().Send(new CreateUser.Command
         {
-            Snackbar.Add($"{string.Join(",", identityResult.Errors.Select(x => x.Description).ToArray())}",
-                Severity.Error);
-            return;
+            User = model
+        });
+
+        if (result.Succeeded is false)
+        {
+            Snackbar.Add(result.ErrorMessage, Severity.Error);
+            return false;
         }
 
         Snackbar.Add($"{L["New user created successfully."]}", Severity.Info);
-        await AssignRolesToUser(applicationUser, model.AssignedRoles);
 
         Logger.LogDebug("Create a user succeeded. Username: {@UserName:l}, UserId: {@UserId}",
-            applicationUser.UserName, applicationUser.Id);
-        UserService.Refresh();
+            model.UserName, result.Data);
+        await RefreshVisibleUsersAsync();
         await OnRefresh();
+        return true;
     }
 
     private async Task ProcessUserUpdate(ApplicationUserDto model)
     {
-        var user = await _userManager.FindByIdAsync(model.Id) ??
-                   throw new NotFoundException($"The application user [{model.Id}] was not found.");
-
-        Mapper.Map(model, user);
-
-        user.PhoneNumberConfirmed = string.IsNullOrWhiteSpace(user.PhoneNumber) == false;
-
-        var identityResult = await _userManager.UpdateAsync(user);
-        if (identityResult.Succeeded)
+        var result = await GetNewMediator().Send(new UpdateUser.Command
         {
-            var roles = await _userManager.GetRolesAsync(user);
-            if (roles.Count > 0)
-            {
-                await _userManager.RemoveFromRolesAsync(user, roles);
-            }
+            User = model
+        });
 
-            if (model.AssignedRoles.Length > 0)
-            {
-                await _userManager.AddToRolesAsync(user, model.AssignedRoles);
-            }
-
+        if (result.Succeeded)
+        {
             Snackbar.Add($"{L["The user updated successfully."]}", Severity.Info);
+            await RefreshVisibleUsersAsync();
             await OnRefresh();
-            UserService.Refresh();
 
-            await Cache.RemoveAsync(ApplicationUserClaimsPrincipalFactory.GetCacheKey(user.Id));
+            await Cache.RemoveAsync(ApplicationUserClaimsPrincipalFactory.GetCacheKey(model.Id));
         }
         else
         {
-            Snackbar.Add($"{string.Join(",", identityResult.Errors.Select(x => x.Description).ToArray())}",
-                Severity.Error);
-        }
-    }
-
-    private async Task AssignRolesToUser(ApplicationUser user, string[]? roles)
-    {
-        if (roles is not null && roles.Length > 0)
-        {
-            await _userManager.AddToRolesAsync(user, roles);
+            Snackbar.Add(result.ErrorMessage, Severity.Error);
         }
     }
 
@@ -355,60 +326,53 @@ public partial class Users
 
     private async Task OnUnlock(ApplicationUserDto item)
     {
-        var user = await _userManager.FindByIdAsync(item.Id) ??
-                   throw new NotFoundException($"Application user not found {item.Id}.");
-
-        user.LockoutEnd = null;
-        var identityResult = await _userManager.UpdateAsync(user);
+        var identityResult = await GetNewMediator().Send(new UnlockUser.Command
+        {
+            UserId = item.Id
+        });
 
         if (identityResult.Succeeded)
         {
             var mediator = GetNewMediator();
-            await mediator.Publish( IdentityAuditNotification.AccountUnlocked(item.UserName, NetworkIpProvider.IpAddress, _currentUser!.UserName!));
+            await mediator.Publish( IdentityAuditNotification.AccountUnlocked(item.UserName, NetworkIpProvider.IpAddress, UserProfile.UserName));
                         
             item.LockoutEnd = null;
-            UserService.Refresh();
+            await RefreshVisibleUsersAsync();
             await OnRefresh();
 
             Snackbar.Add($"{L["The user has been unlocked."]}", Severity.Info);
         }
         else
         {
-            Snackbar.Add($"{string.Join(",", identityResult.Errors.Select(x => x.Description).ToArray())}",
-                Severity.Error);
+            Snackbar.Add(identityResult.ErrorMessage, Severity.Error);
         }
     }
 
     private Task OnReactivate(ApplicationUserDto item) =>
         ChangeUserStatus(item, UserStatus.Active, lockoutEnd: null,
-            IdentityAuditNotification.ActivateAccount(item.UserName, NetworkIpProvider.IpAddress, _currentUser!.UserName!),
+            IdentityAuditNotification.ActivateAccount(item.UserName, NetworkIpProvider.IpAddress, UserProfile.UserName),
             "The user has been reactivated.");
 
     private Task OnMarkAsInReview(ApplicationUserDto item) =>
         ChangeUserStatus(item, UserStatus.MarkAsInReview, lockoutEnd: DateTimeOffset.MaxValue,
-            IdentityAuditNotification.MarkAccountAsInReview(item.UserName, NetworkIpProvider.IpAddress, _currentUser!.UserName!),
+            IdentityAuditNotification.MarkAccountAsInReview(item.UserName, NetworkIpProvider.IpAddress, UserProfile.UserName),
             "The user has been marked as In-Review.");
 
     private Task OnMarkAsLeft(ApplicationUserDto item) =>
         ChangeUserStatus(item, UserStatus.Left, lockoutEnd: DateTimeOffset.MaxValue,
-            IdentityAuditNotification.MarkAccountAsLeft(item.UserName, NetworkIpProvider.IpAddress, _currentUser!.UserName!),
+            IdentityAuditNotification.MarkAccountAsLeft(item.UserName, NetworkIpProvider.IpAddress, UserProfile.UserName),
             "The user has been marked as left.");
 
     private async Task ChangeUserStatus(ApplicationUserDto item, UserStatus newStatus, DateTimeOffset? lockoutEnd,
         IdentityAuditNotification audit, string successMessage)
     {
-        var user = await _userManager.FindByIdAsync(item.Id) ??
-                   throw new NotFoundException($"Application user not found {item.Id}.");
-
-        user.Status = newStatus;
-        user.LockoutEnd = lockoutEnd;
-
-        if (newStatus == UserStatus.Active)
+        var identityResult = await GetNewMediator().Send(new SetUserStatus.Command
         {
-            user.EmailConfirmed = true;
-        }
-
-        var identityResult = await _userManager.UpdateAsync(user);
+            UserId = item.Id,
+            Status = newStatus,
+            LockoutEnd = lockoutEnd,
+            ConfirmEmail = newStatus == UserStatus.Active
+        });
 
         if (identityResult.Succeeded)
         {
@@ -418,17 +382,16 @@ public partial class Users
             var mediator = GetNewMediator();
             await mediator.Publish(audit);
 
-            // Drop any cached claim's so the status change takes effect immediately.
-            await Cache.RemoveAsync(ApplicationUserClaimsPrincipalFactory.GetCacheKey(user.Id));
-            UserService.Refresh();
+            // Drop any cached claims so the status change takes effect immediately.
+            await Cache.RemoveAsync(ApplicationUserClaimsPrincipalFactory.GetCacheKey(item.Id));
+            await RefreshVisibleUsersAsync();
             await OnRefresh();
 
             Snackbar.Add($"{L[successMessage]}", Severity.Info);
         }
         else
         {
-            Snackbar.Add($"{string.Join(",", identityResult.Errors.Select(x => x.Description).ToArray())}",
-                Severity.Error);
+            Snackbar.Add(identityResult.ErrorMessage, Severity.Error);
         }
     }
 
@@ -449,6 +412,17 @@ public partial class Users
         nameof(UserStatus.PendingActivation) => Icons.Material.Filled.HourglassEmpty,
         _ => Icons.Material.Filled.HighlightOff
     };
+
+    private async Task RefreshVisibleUsersAsync()
+    {
+        var usersResult = await GetNewMediator().Send(new GetVisibleUserSummaries.Query());
+        _userDisplayNames = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
+    }
+
+    private string GetDisplayName(string? userId)
+        => !string.IsNullOrWhiteSpace(userId) && _userDisplayNames.TryGetValue(userId, out var name) ? name : "Unknown";
 
     private async Task OnResetPassword(ApplicationUserDto item)
     {
@@ -487,39 +461,24 @@ public partial class Users
         {
             _processing = true;
             var userId = models.First().UserId;
-            var user = await _userManager.FindByIdAsync(userId!) ??
-                       throw new NotFoundException($"not found application user: {userId}");
-
-            foreach (var model in models)
+            var result = await GetNewMediator().Send(new UpdateUserPermissions.Command
             {
-                await ProcessPermissionChange(user, model);
+                UserId = userId!,
+                Permissions = models
+            });
+
+            if (result.Succeeded is false)
+            {
+                Snackbar.Add(result.ErrorMessage, Severity.Error);
+                return;
             }
 
             Snackbar.Add($"{L["Authorization has been changed"]}", Severity.Info);
-            await ClearClaimsCache(user.Id);
+            await ClearClaimsCache(userId!);
         }
         finally
         {
             _processing = false;
-        }
-    }
-
-    private async Task ProcessPermissionChange(ApplicationUser user, PermissionModel model)
-    {
-        if (model.Assigned)
-        {
-            if (model.ClaimType is not null)
-            {
-                await _userManager.AddClaimAsync(user, new Claim(model.ClaimType, model.ClaimValue));
-            }
-        }
-        else
-        {
-            var removed = _assignedClaims.FirstOrDefault(x => x.Value == model.ClaimValue);
-            if (removed is not null)
-            {
-                await _userManager.RemoveClaimAsync(user, removed);
-            }
         }
     }
 
@@ -536,30 +495,26 @@ public partial class Users
         {
             _processing = true;
             var userId = model.UserId!;
-            var user = await _userManager.FindByIdAsync(userId) ??
-                       throw new NotFoundException($"Application user Not Found {userId}.");
 
             model.Assigned = !model.Assigned;
-            if (model.Assigned)
+            var result = await GetNewMediator().Send(new UpdateUserPermissions.Command
             {
-                if (model.ClaimType is not null)
-                {
-                    await _userManager.AddClaimAsync(user, new Claim(model.ClaimType, model.ClaimValue));
-                    Snackbar.Add($"{L["Permission assigned successfully"]}", Severity.Info);
-                }
-            }
-            else
-            {
-                var removed = _assignedClaims.FirstOrDefault(x => x.Value == model.ClaimValue);
-                if (removed is not null)
-                {
-                    await _userManager.RemoveClaimAsync(user, removed);
-                }
+                UserId = userId,
+                Permissions = [model]
+            });
 
-                Snackbar.Add($"{L["Permission removed successfully"]}", Severity.Info);
+            if (result.Succeeded is false)
+            {
+                model.Assigned = !model.Assigned;
+                Snackbar.Add(result.ErrorMessage, Severity.Error);
+                return;
             }
 
-            await ClearClaimsCache(user.Id);
+            Snackbar.Add(model.Assigned
+                ? $"{L["Permission assigned successfully"]}"
+                : $"{L["Permission removed successfully"]}", Severity.Info);
+
+            await ClearClaimsCache(userId);
         }
         finally
         {

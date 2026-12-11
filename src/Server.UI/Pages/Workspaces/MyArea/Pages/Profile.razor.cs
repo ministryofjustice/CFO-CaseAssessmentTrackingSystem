@@ -1,9 +1,8 @@
 using Cfo.Cats.Application.Common.Security;
-using Cfo.Cats.Domain.Identity;
+using Cfo.Cats.Application.Features.Identity.Commands;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Infrastructure.Constants;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.MyArea.Pages;
 
@@ -21,9 +20,9 @@ public partial class Profile
     protected override async Task OnInitializedAsync()
     {
         var state = await AuthState;
-
-        var user = state.User;
-        Model = user.GetUserProfileFromClaim();
+        var claimsProfile = state.User.GetUserProfileFromClaim();
+        var result = await GetNewMediator().Send(new GetCurrentUserProfile.Query());
+        Model = result is { Succeeded: true, Data: not null } ? result.Data : claimsProfile;
 
         await base.OnInitializedAsync();
     }
@@ -36,13 +35,21 @@ public partial class Profile
             await _form!.ValidateAsync();
             if (_form.IsValid)
             {
-                //var state = await AuthState;
-                var user = await Service.Users.FirstOrDefaultAsync(u => u.Id == Model!.UserId);
-                user!.PhoneNumber = Model!.PhoneNumber;
-                user.DisplayName = Model.DisplayName;
-                user.ProfilePictureDataUrl = Model.ProfilePictureDataUrl;
-                await Service.UpdateAsync(user);
-                Snackbar.Add($"{ConstantString.UpdateSuccess}", Severity.Info);
+                var result = await GetNewMediator().Send(new UpdateCurrentUserProfile.Command
+                {
+                    DisplayName = Model!.DisplayName ?? string.Empty,
+                    PhoneNumber = Model.PhoneNumber,
+                    ProfilePictureDataUrl = Model.ProfilePictureDataUrl
+                });
+
+                if (result.Succeeded)
+                {
+                    Snackbar.Add($"{ConstantString.UpdateSuccess}", Severity.Info);
+                }
+                else
+                {
+                    Snackbar.Add(result.ErrorMessage, Severity.Error);
+                }
             }
         }
         finally
@@ -50,6 +57,4 @@ public partial class Profile
             _submitting = false;
         }
     }
-
-    
 }

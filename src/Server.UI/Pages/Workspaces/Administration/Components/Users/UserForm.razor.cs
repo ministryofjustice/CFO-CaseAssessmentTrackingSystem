@@ -1,8 +1,10 @@
 using Cfo.Cats.Application.Features.Identity.DTOs;
+using Cfo.Cats.Application.Features.Identity.Queries;
+using Cfo.Cats.Application.Common.Validators;
 using Cfo.Cats.Application.Features.Tenants.DTOs;
-using Cfo.Cats.Domain.Identity;
+using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components.Users;
 
@@ -19,10 +21,10 @@ public partial class UserForm
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = null!;
     [EditorRequired] [Parameter] public ApplicationUserDto Model { get; set; } = null!;
+    [Parameter] public bool IsCreateMode { get; set; }
     [EditorRequired] [Parameter] public EventCallback<ApplicationUserDto> OnFormSubmit { get; set; }
     public string? CallReference { get; set; }
     public string Message { get; set; } = string.Empty;
-    public ApplicationUser CurrentUser { get; private set; } = null!;
     private MudForm? _form;
     private List<CheckItem> Roles { get; set; } = [];
 
@@ -30,33 +32,38 @@ public partial class UserForm
     {
         var state = await AuthState;
 
-        CurrentUser = (await UserManager.GetUserAsync(state.User))!;
+        var currentUserProfile = state.User.GetUserProfileFromClaim();
 
-        Tenants = TenantsService
-            .GetVisibleTenants(CurrentUser.TenantId!)
-            .OrderBy(x => x.Id);
-
-        var roleNames = await UserManager.GetRolesAsync(CurrentUser);
-        List<ApplicationRole> userRoles = new();
-        foreach (var roleName in roleNames)
+        var tenantsResult = await Mediator.Send(new GetAllTenantsQuery
         {
-            var role = await RoleManager.FindByNameAsync(roleName);
-            if (role != null)
-            {
-                userRoles.Add(role);
-            }
-        }
+            UserProfile = currentUserProfile
+        });
 
-        var min = userRoles.Min(x => x.RoleRank);
+        Tenants = tenantsResult is { Succeeded: true, Data: not null }
+            ? tenantsResult.Data.OrderBy(x => x.Id, StringComparer.CurrentCulture)
+            : [];
 
-        var allRoles = await RoleManager.Roles.ToListAsync();
+        var rolesResult = await Mediator.Send(new GetApplicationRoles.Query());
+        var allRoles = rolesResult is { Succeeded: true, Data: not null }
+            ? rolesResult.Data
+            : [];
+        var currentUserRoleNames = currentUserProfile.AssignedRoles;
+        var minRoleRank = allRoles
+            .Where(role => currentUserRoleNames.Contains(role.Name, StringComparer.Ordinal))
+            .MinBy(role => role.RoleRank)?.RoleRank;
 
         foreach (var role in allRoles.OrderByDescending(r => r.RoleRank))
         {
-            var isEnabled = role.RoleRank >= min;
-            var isChecked = Model.AssignedRoles.Contains(role.Name);
+            var isEnabled = minRoleRank is null || role.RoleRank >= minRoleRank.Value;
+            var isChecked = Model.AssignedRoles.Contains(role.Name, StringComparer.Ordinal);
+            Roles.Add(new CheckItem { Key = role.Name, Value = isChecked, Enabled = isEnabled });
+        }
 
-            Roles.Add(new CheckItem { Key = role.Name!, Value = isChecked, Enabled = isEnabled });
+        var existingNote = Model.Notes.FirstOrDefault();
+        if (IsCreateMode && existingNote is not null)
+        {
+            CallReference = existingNote.CallReference;
+            Message = existingNote.Message;
         }
     }
 
@@ -66,7 +73,7 @@ public partial class UserForm
         Model.TenantName = Tenants.First(t => t.Id == Model.TenantId).Name;
     }
 
-    private IEnumerable<string> ValidateCallReferenceNo(string callRefNo)
+    private IEnumerable<string> ValidateCallReferenceNo(string? callRefNo)
     {
         if (string.IsNullOrWhiteSpace(callRefNo))
         {
@@ -78,6 +85,11 @@ public partial class UserForm
         {
             yield return "Call Reference No must be less than or equal to 20 characters";
         }
+
+        if (Regex.IsMatch(callRefNo, ValidationConstants.AlphaNumeric) is false)
+        {
+            yield return string.Format(ValidationConstants.AlphaNumericMessage, "Call Reference");
+        }
     }
 
     private IEnumerable<string> ValidateNotes(string notes)
@@ -88,9 +100,14 @@ public partial class UserForm
             yield break;
         }
 
-        if (notes.Length > 255)
+        if (notes.Length > ValidationConstants.UserNoteLength)
         {
-            yield return "Call Reference No must be less than or equal to 255 characters";
+            yield return $"Notes must be less than or equal to {ValidationConstants.UserNoteLength} characters";
+        }
+
+        if (Regex.IsMatch(notes, ValidationConstants.Notes) is false)
+        {
+            yield return string.Format(ValidationConstants.NotesMessage, "Notes");
         }
     }
 
@@ -104,17 +121,42 @@ public partial class UserForm
     {
         if (_form is not null)
         {
+            Model.UserName = Model.Email;
             await _form.ValidateAsync();
             if (_form.IsValid)
             {
                 Model.ProviderId = Model.TenantId;
                 Model.AssignedRoles = Roles.Where(x => x.Value).Select(x => x.Key).ToArray();
-                Model.Notes.Add(new ApplicationUserNoteDto
+
+                if (IsCreateMode)
                 {
-                    Message = Message,
-                    CallReference = CallReference,
-                    ApplicationUserId = Model.Id
-                });
+                    var existingNote = Model.Notes.FirstOrDefault();
+                    if (existingNote is null)
+                    {
+                        Model.Notes.Add(new ApplicationUserNoteDto
+                        {
+                            Message = Message,
+                            CallReference = CallReference,
+                            ApplicationUserId = Model.Id
+                        });
+                    }
+                    else
+                    {
+                        existingNote.Message = Message;
+                        existingNote.CallReference = CallReference;
+                        existingNote.ApplicationUserId = Model.Id;
+                    }
+                }
+                else
+                {
+                    Model.Notes.Add(new ApplicationUserNoteDto
+                    {
+                        Message = Message,
+                        CallReference = CallReference,
+                        ApplicationUserId = Model.Id
+                    });
+                }
+
                 await _form.ValidateAsync();
 
                 if (_form.IsValid)
