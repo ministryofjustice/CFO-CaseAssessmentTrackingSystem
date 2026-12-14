@@ -291,6 +291,66 @@ sqlBackup:
       BUCKET_NAME: "bucket_name"
 
 # ---------------------------------------------------------------------------
+# SQL Server restore — non-prod only. Restores the LATEST prod .bak over this environment's
+# database. Needs the prod backup bucket host in the egress-controls allowlist (listing only).
+# ---------------------------------------------------------------------------
+sqlRestore:
+  enabled: true
+  schedule: "0 3 * * *"
+  suspend: true
+  backoffLimit: 0 # a retry would drop and re-restore the database
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  ttlSecondsAfterFinished: 600
+  image: "mcr.microsoft.com/mssql/server@sha256:97b448857967be55e005424a660056fe6d51814435804dc07e8f79f028bab5fb" # 2022-latest
+  awsCliImage: "amazon/aws-cli@sha256:e3e329e1d2894b7b4bbb0aacacd0a155262159b2e7a3b4275eb1f24046d3e06c" # 2.27.0
+  region: eu-west-2
+  databaseName: CatsDb
+  sourceBucket: hmpps-cfo-case-assessment-tracking-system-backup-production
+  # Runs against the restored database straight after a successful restore (must be idempotent).
+  # Locks out every user outside the tenants that should stay usable in non-prod.
+  postRestoreSql: |
+    UPDATE [Identity].[User]
+    SET [LockoutEnd] = '9999-12-31 23:59:59.9999999 +00:00',
+        [LockoutEnabled] = 1
+    WHERE [TenantId] NOT IN ('1.', '1.1.');
+  pollAttempts: 120
+  pollIntervalSeconds: 30
+  namespace_secrets:
+    rds-mssql-instance-output:
+      DATABASE_ADDRESS: "rds_instance_address"
+      DATABASE_USERNAME: "database_username"
+      DATABASE_PASSWORD: "database_password"
+  proxy_secrets:
+    hmpps-envoy-https-proxy-env:
+      HTTPS_PROXY: "HTTPS_PROXY"
+      HTTP_PROXY: "HTTP_PROXY"
+      NO_PROXY: "NO_PROXY"
+
+# ---------------------------------------------------------------------------
+# Bucket sync — non-prod only. One-way daily sync of prod files into this environment's bucket.
+# ---------------------------------------------------------------------------
+bucketSync:
+  enabled: true
+  schedule: "0 4 * * *"
+  suspend: true
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 600
+  image: "amazon/aws-cli@sha256:e3e329e1d2894b7b4bbb0aacacd0a155262159b2e7a3b4275eb1f24046d3e06c" # 2.27.0
+  region: eu-west-2
+  sourceBucket: hmpps-cfo-case-assessment-tracking-system-bucket-production
+  prefix: Files
+  namespace_secrets:
+    s3-bucket-output:
+      DESTINATION_BUCKET: "bucket_name"
+    hmpps-envoy-https-proxy-env:
+      HTTPS_PROXY: "HTTPS_PROXY"
+      HTTP_PROXY: "HTTP_PROXY"
+      NO_PROXY: "NO_PROXY"
+
+# ---------------------------------------------------------------------------
 # RDS port-forward — an ad-hoc helper Deployment that bridges to the cloud RDS
 # SQL Server so it can be reached via `kubectl port-forward`. Off in 
 # non-development environments.
