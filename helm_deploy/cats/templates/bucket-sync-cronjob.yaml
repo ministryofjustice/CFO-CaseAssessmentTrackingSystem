@@ -1,0 +1,55 @@
+{{- if .Values.bucketSync.enabled }}
+# Daily one-way sync of a source S3 bucket (prod files) into this environment's files
+# bucket (non-prod only). Never uses --delete, so nothing is removed from either side.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: bucket-sync
+  labels:
+    app: bucket-sync
+spec:
+  schedule: {{ .Values.bucketSync.schedule | quote }}
+  suspend: {{ .Values.bucketSync.suspend }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: {{ .Values.bucketSync.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.bucketSync.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: {{ .Values.bucketSync.backoffLimit }}
+      ttlSecondsAfterFinished: {{ .Values.bucketSync.ttlSecondsAfterFinished }}
+      template:
+        metadata:
+          labels:
+            app: bucket-sync
+        spec:
+          serviceAccountName: {{ .Values.serviceAccountName }}
+          restartPolicy: OnFailure
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+            runAsUser: 1001
+            runAsGroup: 1001
+            runAsNonRoot: true
+          containers:
+            - name: bucket-sync
+              image: {{ .Values.bucketSync.image | quote }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                privileged: false
+                capabilities:
+                  drop: ["ALL"]
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  aws s3 sync "s3://${SOURCE_BUCKET}/${PREFIX}/" "s3://${DESTINATION_BUCKET}/${PREFIX}/" --only-show-errors
+                  echo "Sync complete."
+              env:
+                - name: SOURCE_BUCKET
+                  value: {{ .Values.bucketSync.sourceBucket | quote }}
+                - name: PREFIX
+                  value: {{ .Values.bucketSync.prefix | quote }}
+                - name: AWS_REGION
+                  value: {{ .Values.bucketSync.region | quote }}
+                {{- include "cats.namespaceSecretsEnv" .Values.bucketSync.namespace_secrets | nindent 16 }}
+{{- end }}
