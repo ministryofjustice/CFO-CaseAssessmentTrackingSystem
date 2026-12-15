@@ -50,6 +50,7 @@ consumers:
         minReplicas: 2
         maxReplicas: 6
         targetCPUUtilizationPercentage: 50
+        targetMemoryUtilizationPercentage: 80
   resources:
     requests:
       cpu: 50m
