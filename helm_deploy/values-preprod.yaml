@@ -80,6 +80,9 @@ redisPortForward:
 bucketSync:
   suspend: false
 
+sqlRestore:
+  enabled: true
+
 generic-prometheus-alerts:
   businessHoursOnly: true
   rdsAlertsDatabases:
