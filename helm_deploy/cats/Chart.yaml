@@ -5,7 +5,7 @@ description: |
 type: application
 
 # Version of this chart. Bump on every change to the chart/values.
-version: "0.1.0"
+version: "0.1.1"
 
 # Mirrors the application version; the running image is selected via image tags at deploy time.
 appVersion: "0.1.0"

@@ -45,6 +45,14 @@ worker:
     Features__PresenceHub__RelayUserPresenceNotifications: "false"
 
 consumers:
+  deployments:
+    general:
+      autoscaling:
+        enabled: true
+        minReplicas: 2
+        maxReplicas: 8
+        targetCPUUtilizationPercentage: 70
+        targetMemoryUtilizationPercentage: 70
   resources:
     requests:
       cpu: 250m
