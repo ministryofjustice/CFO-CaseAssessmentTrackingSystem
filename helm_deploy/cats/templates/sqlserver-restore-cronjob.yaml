@@ -1,5 +1,5 @@
 {{- if .Values.sqlRestore.enabled }}
-# Restores the LATEST native .bak from the production backup bucket over this
+# Restores the LATEST native .bak (or the one named by BACKUP_KEY, when set) from the production backup bucket over this
 # environment's database (non-prod only). An init container finds the newest key,
 # then the main container drops the existing database and restores via RDS's native
 # restore procedures (the RDS instance reads S3 itself; no S3 egress from this pod).
@@ -50,22 +50,33 @@ spec:
               args:
                 - |
                   set -euo pipefail
-                  KEY=$(aws s3api list-objects-v2 \
-                    --bucket "${SOURCE_BUCKET}" \
-                    --prefix "${DATABASE_NAME}-" \
-                    --query 'sort_by(Contents[?ends_with(Key, `.bak`)], &LastModified)[-1].Key' \
-                    --output text)
-                  if [ -z "${KEY}" ] || [ "${KEY}" = "None" ]; then
-                    echo "No backup found in ${SOURCE_BUCKET}"
-                    exit 1
+                  if [ -n "${BACKUP_KEY}" ]; then
+                    KEY="${BACKUP_KEY}"
+                    if ! aws s3api head-object --bucket "${SOURCE_BUCKET}" --key "${KEY}" >/dev/null; then
+                      echo "Backup ${KEY} not found in ${SOURCE_BUCKET}"
+                      exit 1
+                    fi
+                    echo "Requested backup: ${KEY}"
+                  else
+                    KEY=$(aws s3api list-objects-v2 \
+                      --bucket "${SOURCE_BUCKET}" \
+                      --prefix "${DATABASE_NAME}-" \
+                      --query 'sort_by(Contents[?ends_with(Key, `.bak`)], &LastModified)[-1].Key' \
+                      --output text)
+                    if [ -z "${KEY}" ] || [ "${KEY}" = "None" ]; then
+                      echo "No backup found in ${SOURCE_BUCKET}"
+                      exit 1
+                    fi
+                    echo "Latest backup: ${KEY}"
                   fi
-                  echo "Latest backup: ${KEY}"
                   printf '%s' "${KEY}" > /work/key
               env:
                 - name: SOURCE_BUCKET
                   value: {{ .Values.sqlRestore.sourceBucket | quote }}
                 - name: DATABASE_NAME
                   value: {{ .Values.sqlRestore.databaseName | quote }}
+                - name: BACKUP_KEY
+                  value: {{ .Values.sqlRestore.backupKey | default "" | quote }}
                 - name: AWS_REGION
                   value: {{ .Values.sqlRestore.region | quote }}
                 {{- include "cats.namespaceSecretsEnv" .Values.sqlRestore.proxy_secrets | nindent 16 }}

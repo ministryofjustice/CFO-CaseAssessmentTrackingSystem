@@ -305,6 +305,7 @@ sqlRestore:
   region: eu-west-2
   databaseName: CatsDb
   sourceBucket: hmpps-cfo-case-assessment-tracking-system-backup-production
+  backupKey: "" # optional specific .bak key to restore; empty restores the latest
   # Runs against the restored database straight after a successful restore (must be idempotent).
   # Locks out every user outside the tenants that should stay usable in non-prod.
   postRestoreSql: |
