@@ -51,11 +51,10 @@ consumers:
         enabled: true
         minReplicas: 2
         maxReplicas: 8
-        targetCPUUtilizationPercentage: 70
-        targetMemoryUtilizationPercentage: 70
+        targetCPUUtilizationPercentage: 50
   resources:
     requests:
-      cpu: 250m
+      cpu: 50m
       memory: 512Mi
     limits:
       cpu: "1"

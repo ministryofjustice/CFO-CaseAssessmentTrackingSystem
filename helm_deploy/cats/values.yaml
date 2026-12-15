@@ -216,7 +216,7 @@ consumers:
     payment:
       name: payment-consumer
       # Payment must never process concurrently: single replica, and Recreate so the old pod
-      # has fully terminated before the new one starts. The grace period must exceed the
+      # has xfully terminated before the new one starts. The grace period must exceed the
       # host shutdown timeout so an in-flight message can finish.
       replicas: 1
       strategy: Recreate
