@@ -89,6 +89,10 @@ public partial class Users
             {
                 SecurityPolicies.Qa1,
                 (await AuthService.AuthorizeAsync(state.User, SecurityPolicies.Qa1)).Succeeded
+            },
+            {
+                SecurityPolicies.SystemFunctionsRead,
+                (await AuthService.AuthorizeAsync(state.User, SecurityPolicies.SystemFunctionsRead)).Succeeded
             }
         };
 
@@ -102,7 +106,7 @@ public partial class Users
         _canResetPassword = _policies.GetValueOrDefault(SecurityPolicies.SystemFunctionsWrite);
         _canManagePermissions = _policies.GetValueOrDefault(SecurityPolicies.SystemFunctionsWrite);
         _canMarkUserInReview = _policies.GetValueOrDefault(SecurityPolicies.MarkUserInReview);
-        _canViewUserAudit = (await AuthService.AuthorizeAsync(state.User, SecurityPolicies.SystemFunctionsRead)).Succeeded;
+        _canViewUserAudit = _policies.GetValueOrDefault(SecurityPolicies.SystemFunctionsRead);
 
         _roles = await _roleManager.Roles
             .ProjectTo<ApplicationRoleDto>(Mapper.ConfigurationProvider)
