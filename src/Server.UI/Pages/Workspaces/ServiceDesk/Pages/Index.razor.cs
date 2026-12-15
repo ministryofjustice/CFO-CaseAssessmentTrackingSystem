@@ -27,6 +27,7 @@ public partial class Index
     private bool _showEnrolmentsQueue;
     private bool _showEnrolmentsFeedback;
     private bool _showQaOfficerStats;
+    private bool _showProcessedToday;
 
     protected override async Task OnInitializedAsync()
     {
@@ -40,6 +41,8 @@ public partial class Index
         var canViewQueueLinks = isQa1User && CurrentUser.AssignedRoles.Any(role =>
             role is RoleNames.QASupportManager or RoleNames.QAManager or RoleNames.SMT or RoleNames.SystemSupport);
 
+        _showProcessedToday = CurrentUser.AssignedRoles.Any(role =>
+            role is RoleNames.QAOfficer or RoleNames.QAManager or RoleNames.QASupportManager or RoleNames.SMT or RoleNames.SystemSupport);
         _showQaPots = isInternalUser;
         _showSyncInfo = canAccessSyncInfo;
         _showActivitiesQueue = canViewQueueLinks;

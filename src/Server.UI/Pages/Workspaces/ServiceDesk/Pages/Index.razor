@@ -17,5 +17,11 @@
         <MudStack Spacing="2" Class="mt-2" AlignItems="AlignItems.Stretch">
             <QueueSummary TenantId="@CurrentUser.TenantId" OnViewQueueNavigate="OnViewQueueNavigate" />
         </MudStack>
+        @if (_showProcessedToday)
+        {
+            <MudStack Spacing="2" Class="mt-6" AlignItems="AlignItems.Stretch">
+                <ProcessedToday />
+            </MudStack>
+        }
     </MudItem>
 </MudGrid>
