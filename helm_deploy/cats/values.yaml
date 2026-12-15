@@ -274,10 +274,9 @@ sqlBackup:
   enabled: true
   schedule: "0 2 * * *" # 2AM UTC
   suspend: true
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 3
+  successfulJobsHistoryLimit: 7
+  failedJobsHistoryLimit: 7
   backoffLimit: 2
-  ttlSecondsAfterFinished: 600
   image: "mcr.microsoft.com/mssql/server@sha256:97b448857967be55e005424a660056fe6d51814435804dc07e8f79f028bab5fb" # 2022-latest
   databaseName: CatsDb
   pollAttempts: 60 # how many times to poll rds_fn_task_status for completion
@@ -299,9 +298,8 @@ sqlRestore:
   schedule: "0 3 * * *"
   suspend: true
   backoffLimit: 0 # a retry would drop and re-restore the database
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 3
-  ttlSecondsAfterFinished: 600
+  successfulJobsHistoryLimit: 7
+  failedJobsHistoryLimit: 7
   image: "mcr.microsoft.com/mssql/server@sha256:97b448857967be55e005424a660056fe6d51814435804dc07e8f79f028bab5fb" # 2022-latest
   awsCliImage: "amazon/aws-cli@sha256:e3e329e1d2894b7b4bbb0aacacd0a155262159b2e7a3b4275eb1f24046d3e06c" # 2.27.0
   region: eu-west-2
@@ -334,10 +332,9 @@ bucketSync:
   enabled: true
   schedule: "0 4 * * *"
   suspend: true
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 3
+  successfulJobsHistoryLimit: 7
+  failedJobsHistoryLimit: 7
   backoffLimit: 2
-  ttlSecondsAfterFinished: 600
   image: "amazon/aws-cli@sha256:e3e329e1d2894b7b4bbb0aacacd0a155262159b2e7a3b4275eb1f24046d3e06c" # 2.27.0
   region: eu-west-2
   sourceBucket: hmpps-cfo-case-assessment-tracking-system-bucket-production
