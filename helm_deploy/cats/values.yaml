@@ -294,7 +294,7 @@ sqlBackup:
 # database. Needs the prod backup bucket host in the egress-controls allowlist (listing only).
 # ---------------------------------------------------------------------------
 sqlRestore:
-  enabled: true
+  enabled: false
   schedule: "0 3 * * *"
   suspend: true
   backoffLimit: 0 # a retry would drop and re-restore the database
