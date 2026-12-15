@@ -1,4 +1,5 @@
-﻿using Cfo.Cats.Application.Features.Identity.DTOs;
+﻿using Cfo.Cats.Application.Common.Exceptions;
+using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Application.Features.Identity.Queries.PaginationQuery;
 using Cfo.Cats.Application.Features.Identity.Specifications;
 
@@ -34,6 +35,16 @@ public partial class UserAuditDialog
             }
             Snackbar.Add(result.ErrorMessage, Severity.Error);
             return new GridData<IdentityAuditTrailDto>() { TotalItems = 0, Items = [] };
+        }
+        catch (ForbiddenException)
+        {
+            Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
+            return new GridData<IdentityAuditTrailDto> { TotalItems = 0, Items = [] };
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
+            return new GridData<IdentityAuditTrailDto> { TotalItems = 0, Items = [] };
         }
         finally
         {
