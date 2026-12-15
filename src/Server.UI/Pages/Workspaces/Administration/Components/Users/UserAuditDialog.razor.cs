@@ -49,7 +49,7 @@ public partial class UserAuditDialog
         {
             _authorizationFailed = true;
             Snackbar.Add(UnauthorizedAuditMessage, Severity.Error);
-            MudDialog?.Cancel();
+            MudDialog.Cancel();
             return new GridData<IdentityAuditTrailDto> { TotalItems = 0, Items = [] };
         }
         finally
