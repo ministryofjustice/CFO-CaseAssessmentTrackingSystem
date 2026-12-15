@@ -1,6 +1,10 @@
 {{- range $key, $d := .Values.consumers.deployments }}
 {{- $name := $d.name | default (printf "cats-consumers-%s" $key) }}
 {{- $strategy := $d.strategy | default "RollingUpdate" }}
+{{- $autoscaling := $d.autoscaling | default dict }}
+{{- if and $autoscaling.enabled (eq $strategy "Recreate") }}
+{{- fail (printf "autoscaling is not supported for Recreate consumer deployment %s" $name) }}
+{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -9,7 +13,9 @@ metadata:
   labels:
     app: {{ $name }}
 spec:
+  {{- if not $autoscaling.enabled }}
   replicas: {{ $d.replicas | default 1 }}
+  {{- end }}
   revisionHistoryLimit: 2
   minReadySeconds: 10
   # Recreate terminates the old pods and waits for them to be gone before starting new ones.
@@ -107,4 +113,31 @@ spec:
       name: http
   selector:
     app: {{ $name }}
+{{- if $autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $name }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $name }}
+  minReplicas: {{ required (printf "%s autoscaling.minReplicas is required" $name) $autoscaling.minReplicas }}
+  maxReplicas: {{ required (printf "%s autoscaling.maxReplicas is required" $name) $autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ required (printf "%s autoscaling.targetCPUUtilizationPercentage is required" $name) $autoscaling.targetCPUUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ required (printf "%s autoscaling.targetMemoryUtilizationPercentage is required" $name) $autoscaling.targetMemoryUtilizationPercentage }}
+{{- end }}
 {{- end }}
