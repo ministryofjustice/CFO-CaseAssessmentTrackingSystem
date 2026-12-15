@@ -7,6 +7,8 @@ namespace Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components.Users;
 
 public partial class UserAuditDialog
 {
+    private const string UnauthorizedAuditMessage = "You are not authorized to view user audit history.";
+
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
     [Parameter, EditorRequired] public string UserName { get; set; } = null!;
 
@@ -43,18 +45,11 @@ public partial class UserAuditDialog
             Snackbar.Add(result.ErrorMessage, Severity.Error);
             return new GridData<IdentityAuditTrailDto>() { TotalItems = 0, Items = [] };
         }
-        catch (ForbiddenException)
+        catch (Exception ex) when (ex is ForbiddenException or UnauthorizedAccessException)
         {
             _authorizationFailed = true;
-            Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
-            MudDialog.Cancel();
-            return new GridData<IdentityAuditTrailDto> { TotalItems = 0, Items = [] };
-        }
-        catch (UnauthorizedAccessException)
-        {
-            _authorizationFailed = true;
-            Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
-            MudDialog.Cancel();
+            Snackbar.Add(UnauthorizedAuditMessage, Severity.Error);
+            MudDialog?.Cancel();
             return new GridData<IdentityAuditTrailDto> { TotalItems = 0, Items = [] };
         }
         finally

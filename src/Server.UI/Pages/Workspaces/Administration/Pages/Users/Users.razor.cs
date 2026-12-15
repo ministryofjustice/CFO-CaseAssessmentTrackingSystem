@@ -4,7 +4,6 @@ using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Application.Features.Identity.Notifications.IdentityEvents;
-using Cfo.Cats.Application.Features.Identity.Queries.PaginationQuery;
 using Cfo.Cats.Application.SecurityConstants;
 using Cfo.Cats.Domain.Common.Enums;
 using Cfo.Cats.Domain.Identity;
@@ -51,6 +50,7 @@ public partial class Users
     private bool _canResetPassword;
     private bool _canManagePermissions;
     private bool _canMarkUserInReview;
+    private bool _canViewUserAudit;
     private bool _loading;
     private bool _downloading;
     private List<ApplicationRoleDto> _roles = new();
@@ -102,6 +102,7 @@ public partial class Users
         _canResetPassword = _policies.GetValueOrDefault(SecurityPolicies.SystemFunctionsWrite);
         _canManagePermissions = _policies.GetValueOrDefault(SecurityPolicies.SystemFunctionsWrite);
         _canMarkUserInReview = _policies.GetValueOrDefault(SecurityPolicies.MarkUserInReview);
+        _canViewUserAudit = (await AuthService.AuthorizeAsync(state.User, SecurityPolicies.SystemFunctionsRead)).Succeeded;
 
         _roles = await _roleManager.Roles
             .ProjectTo<ApplicationRoleDto>(Mapper.ConfigurationProvider)
@@ -247,30 +248,9 @@ public partial class Users
 
     private async Task ShowIdentityAuditDialog(ApplicationUserDto model, string title)
     {
-        try
+        if (_canViewUserAudit is false)
         {
-            var authorizationProbe = await GetNewMediator().Send(
-                new IdentityAuditTrailsWithPagination.Query
-                {
-                    UserName = model.UserName,
-                    PageNumber = 1,
-                    PageSize = 1
-                });
-
-            if (authorizationProbe.Succeeded is false)
-            {
-                Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
-                return;
-            }
-        }
-        catch (ForbiddenException)
-        {
-            Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
-            return;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
+            Snackbar.Add(L["You are not authorized to view user audit history."], Severity.Error);
             return;
         }
 
