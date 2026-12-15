@@ -7,16 +7,23 @@ namespace Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components.Users;
 
 public partial class UserAuditDialog
 {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
     [Parameter, EditorRequired] public string UserName { get; set; } = null!;
 
     private IdentityAuditTrailsWithPagination.Query Query { get; } = new();
     private MudDataGrid<IdentityAuditTrailDto> _table = null!;
     private readonly IdentityAuditTrailDto _currentDto = new();
     private bool _loading;
+    private bool _authorizationFailed;
     private int _defaultPageSize = 15;
 
     private async Task<GridData<IdentityAuditTrailDto>> ServerReload(GridState<IdentityAuditTrailDto> state, CancellationToken cancellationToken)
     {
+        if (_authorizationFailed)
+        {
+            return new GridData<IdentityAuditTrailDto> { TotalItems = 0, Items = [] };
+        }
+
         try
         {
             _loading = true;
@@ -38,12 +45,16 @@ public partial class UserAuditDialog
         }
         catch (ForbiddenException)
         {
+            _authorizationFailed = true;
             Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
+            MudDialog.Cancel();
             return new GridData<IdentityAuditTrailDto> { TotalItems = 0, Items = [] };
         }
         catch (UnauthorizedAccessException)
         {
+            _authorizationFailed = true;
             Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
+            MudDialog.Cancel();
             return new GridData<IdentityAuditTrailDto> { TotalItems = 0, Items = [] };
         }
         finally

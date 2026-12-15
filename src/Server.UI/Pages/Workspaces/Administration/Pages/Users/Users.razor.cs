@@ -4,6 +4,7 @@ using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Application.Features.Identity.Notifications.IdentityEvents;
+using Cfo.Cats.Application.Features.Identity.Queries.PaginationQuery;
 using Cfo.Cats.Application.SecurityConstants;
 using Cfo.Cats.Domain.Common.Enums;
 using Cfo.Cats.Domain.Identity;
@@ -28,15 +29,15 @@ public partial class Users
 
     private ApplicationUser? _currentUser;
     private IEnumerable<string> _currentRoles = [];
-    private int _defaultPageSize = 9;
+    private readonly int _defaultPageSize = 9;
     private readonly ApplicationUserDto _currentDto = new();
     private string _searchString = string.Empty;
     private string? _selectedTenantId;
     private string Title { get; set; } = "Users";
-    private readonly List<PermissionModel> _permissions = new();
+    private readonly List<PermissionModel> _permissions = [];
     private readonly IList<Claim> _assignedClaims = null!;
-    private List<ApplicationUserDto> _pagedUsers = new();
-    private HashSet<string> _expandedUsers = new();
+    private List<ApplicationUserDto> _pagedUsers = [];
+    private readonly HashSet<string> _expandedUsers = [];
     private bool _initialised;
     private bool _processing;
     private bool _showPermissionsDrawer;
@@ -106,11 +107,11 @@ public partial class Users
             .ProjectTo<ApplicationRoleDto>(Mapper.ConfigurationProvider)
             .ToListAsync();
 
-        _roleNames = _roles.OrderBy(x => x.Name).Select(x => x.Name);
+        _roleNames = _roles.OrderBy(x => x.Name, StringComparer.CurrentCulture).Select(x => x.Name);
 
         _tenants = TenantsService.DataSource
             .Where(x => x.Id.StartsWith(_currentUser!.TenantId!))
-            .OrderBy(t => t.Id)
+            .OrderBy(t => t.Id, StringComparer.CurrentCulture)
             .ToDictionary(k => k.Id, v => v.Name);
 
         UsersStateContainer.OnChange += OnPresenceChanged;
@@ -182,7 +183,7 @@ public partial class Users
             return;
         }
 
-        _searchString = text!.ToLower();
+        _searchString = text!.ToLowerInvariant();
         _currentPage = 1;
         await LoadUsersAsync();
     }
@@ -246,6 +247,33 @@ public partial class Users
 
     private async Task ShowIdentityAuditDialog(ApplicationUserDto model, string title)
     {
+        try
+        {
+            var authorizationProbe = await GetNewMediator().Send(
+                new IdentityAuditTrailsWithPagination.Query
+                {
+                    UserName = model.UserName,
+                    PageNumber = 1,
+                    PageSize = 1
+                });
+
+            if (authorizationProbe.Succeeded is false)
+            {
+                Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
+                return;
+            }
+        }
+        catch (ForbiddenException)
+        {
+            Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
+            return;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Snackbar.Add("You are not authorized to view user audit history.", Severity.Error);
+            return;
+        }
+
         var parameters = new DialogParameters<UserAuditDialog>
         {
             { x => x.UserName, model.UserName }
