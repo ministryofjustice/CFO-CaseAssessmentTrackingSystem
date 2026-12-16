@@ -294,7 +294,7 @@ sqlBackup:
 # database. Needs the prod backup bucket host in the egress-controls allowlist (listing only).
 # ---------------------------------------------------------------------------
 sqlRestore:
-  enabled: true
+  enabled: false
   schedule: "0 3 * * *"
   suspend: true
   backoffLimit: 0 # a retry would drop and re-restore the database
@@ -308,10 +308,7 @@ sqlRestore:
   # Runs against the restored database straight after a successful restore (must be idempotent).
   # Locks out every user outside the tenants that should stay usable in non-prod.
   postRestoreSql: |
-    UPDATE [Identity].[User]
-    SET [LockoutEnd] = '9999-12-31 23:59:59.9999999 +00:00',
-        [LockoutEnabled] = 1
-    WHERE [TenantId] NOT IN ('1.', '1.1.');
+    EXEC [Maintenance].[PostRestoreUpdate];
   pollAttempts: 120
   pollIntervalSeconds: 30
   namespace_secrets:
