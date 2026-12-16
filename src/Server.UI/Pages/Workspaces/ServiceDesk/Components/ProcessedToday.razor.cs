@@ -6,14 +6,6 @@ namespace Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Components;
 
 public partial class ProcessedToday
 {
-    private const string RefreshSecondsConfigKey = "ServiceDeskProcessedTodayRefreshSeconds";
-    private const int DefaultRefreshSeconds = 120;
-
-    [Inject]
-    public IConfiguration Configuration { get; set; } = null!;
-
-    private PeriodicTimer? _timer;
-
     private bool CanViewSecondPass => HasAnyRole(RoleNames.QAManager, RoleNames.QASupportManager, RoleNames.SMT, RoleNames.SystemSupport);
     private bool CanViewEscalation => CanViewSecondPass;
 
@@ -46,44 +38,6 @@ public partial class ProcessedToday
 
     protected override IQuery<Result<ServiceDeskProcessedTodayDto>> CreateQuery() =>
         new GetServiceDeskProcessedToday.Query { CurrentUser = CurrentUser };
-
-    protected override async Task OnInitializedAsync()
-    {
-        await base.OnInitializedAsync();
-        var seconds = Configuration.GetValue(RefreshSecondsConfigKey, DefaultRefreshSeconds);
-        _timer = new PeriodicTimer(TimeSpan.FromSeconds(seconds > 0 ? seconds : DefaultRefreshSeconds));
-        _ = RefreshLoopAsync(_timer);
-    }
-
-    // PeriodicTimer never overlaps ticks, so refreshes cannot run concurrently on the scoped DbContext.
-    private async Task RefreshLoopAsync(PeriodicTimer timer)
-    {
-        try
-        {
-            while (await timer.WaitForNextTickAsync(CancellationToken))
-            {
-                await InvokeAsync(LoadDataAsync);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // expected on dispose
-        }
-        catch (ObjectDisposedException)
-        {
-            // component disposed mid-refresh
-        }
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            _timer?.Dispose();
-        }
-
-        base.Dispose(disposing);
-    }
 
     private bool HasAnyRole(params string[] roles) =>
         CurrentUser.AssignedRoles.Any(userRole => roles.Contains(userRole));
