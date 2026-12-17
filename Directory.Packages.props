@@ -80,9 +80,9 @@
     <PackageVersion Include="Rebus.RabbitMq" Version="10.1.2" />
     <PackageVersion Include="Rebus.ServiceProvider" Version="10.8.0" />
     <PackageVersion Include="Scrutor" Version="7.0.0" />
-    <PackageVersion Include="Sentry" Version="6.13.0" />
-    <PackageVersion Include="Sentry.AspNetCore" Version="6.13.0" />
-    <PackageVersion Include="Sentry.EntityFramework" Version="6.13.0" />
+    <PackageVersion Include="Sentry" Version="7.0.1" />
+    <PackageVersion Include="Sentry.AspNetCore" Version="7.0.1" />
+    <PackageVersion Include="Sentry.EntityFramework" Version="7.0.1" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="System.Linq.Dynamic.Core" Version="1.8.0" />
     <PackageVersion Include="Toolbelt.Blazor.HotKeys2" Version="6.2.1" />
