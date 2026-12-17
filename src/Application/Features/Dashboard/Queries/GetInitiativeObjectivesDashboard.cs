@@ -65,7 +65,7 @@ public static class GetInitiativeObjectivesDashboard
                                   InitiativeObjectiveCreatedBy = data.creator != null ? data.creator.DisplayName : null,
                                   TotalTasks = data.o.Tasks.Count(),
                                   CompletedTasks = data.o.Tasks.Count(t => t.Completed != null),
-                                  ActivityCount = context.Activities.Count(a => a.ObjectiveId == data.o.Id)
+                                  ActivityCount = context.Activities.Count(a => a.ObjectiveId == data.o.Id && a.Status == ActivityStatus.ApprovedStatus.Value)
                               };
 
             var results = await resultQuery
