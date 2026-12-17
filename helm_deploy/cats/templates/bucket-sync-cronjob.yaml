@@ -30,6 +30,9 @@ spec:
             runAsUser: 1001
             runAsGroup: 1001
             runAsNonRoot: true
+          volumes:
+            - name: aws-home
+              emptyDir: {}
           containers:
             - name: bucket-sync
               image: {{ .Values.bucketSync.image | quote }}
@@ -44,7 +47,12 @@ spec:
                   set -euo pipefail
                   aws s3 sync "s3://${SOURCE_BUCKET}/${PREFIX}/" "s3://${DESTINATION_BUCKET}/${PREFIX}/" --only-show-errors
                   echo "Sync complete."
+              volumeMounts:
+                - name: aws-home
+                  mountPath: /tmp/aws-home
               env:
+                - name: HOME
+                  value: /tmp/aws-home
                 - name: SOURCE_BUCKET
                   value: {{ .Values.bucketSync.sourceBucket | quote }}
                 - name: PREFIX
