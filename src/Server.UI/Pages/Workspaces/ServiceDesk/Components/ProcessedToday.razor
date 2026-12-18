@@ -1,0 +1,31 @@
+@inherits CatsComponent<ServiceDeskProcessedTodayDto>
+
+@using Cfo.Cats.Application.Features.QualityAssurance.DTOs
+
+@if (ErrorMessage is not null)
+{
+    <MudAlert Variant="Variant.Filled" Severity="Severity.Error">
+        @ErrorMessage
+    </MudAlert>
+}
+
+@if (Data is { })
+{
+    <MudStack>
+        <MudText Typo="Typo.h2">Processed Today</MudText>
+        <MudTable T="ProcessedRow" Items="@Rows" Dense="true" Hover="true" Striped="true" Breakpoint="Breakpoint.Sm">
+            <HeaderContent>
+                <MudTh>Type</MudTh>
+                <MudTh>Queue</MudTh>
+                <MudTh>Me</MudTh>
+                <MudTh>Team</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Type">@context.Type</MudTd>
+                <MudTd DataLabel="Queue">@context.Queue</MudTd>
+                <MudTd DataLabel="Me">@context.Counts.Mine</MudTd>
+                <MudTd DataLabel="Team">@context.Counts.Team</MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudStack>
+}
