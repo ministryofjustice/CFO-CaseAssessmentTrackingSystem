@@ -1,5 +1,6 @@
 ﻿@page "/pages/workspace/administration/outbox"
 
+@using System.Globalization
 @using Cfo.Cats.Application.Features.Outbox.DTOs
 @using Cfo.Cats.Application.Features.Outbox.Specifications
 @using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components
@@ -76,8 +77,8 @@
         </TemplateColumn>
         <PropertyColumn Property="x => x.OccurredOnUtc" Title="@L[_currentDto.GetMemberDescription(x => x.OccurredOnUtc)]">
             <CellTemplate>
-                <ToLocal DateTime="@context.Item.OccurredOnUtc.ToLocalTime()" Format="dd/mm/yyyy HH:MM:ss"></ToLocal>
-                <MudText Typo="Typo.body1">@context.Item.OccurredOnUtc.ToLocalTime().Humanize()</MudText>
+                @context.Item.OccurredOnUtc.ToUkTime().ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.CurrentCulture)
+                <MudText Typo="Typo.body1">@DateTime.SpecifyKind(context.Item.OccurredOnUtc, DateTimeKind.Utc).Humanize()</MudText>
                 @if (context.Item.ParentId.HasValue)
                 {
                     <MudIcon Icon="@Icons.Material.Filled.FileCopy" Color="Color.Warning" />
@@ -95,8 +96,8 @@
             <CellTemplate>
                 @if (context.Item.ProcessedOnUtc.HasValue)
                 {
-                    <ToLocal DateTime="@context.Item.ProcessedOnUtc.Value.ToLocalTime()" Format="dd/mm/yyyy HH:MM:ss"></ToLocal>
-                    <MudText Typo="Typo.body1">@context.Item.ProcessedOnUtc.Value.ToLocalTime().Humanize()</MudText>
+                    @context.Item.ProcessedOnUtc.Value.ToUkTime().ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.CurrentCulture)
+                    <MudText Typo="Typo.body1">@DateTime.SpecifyKind(context.Item.ProcessedOnUtc.Value, DateTimeKind.Utc).Humanize()</MudText>
                 }
                 else
                 {

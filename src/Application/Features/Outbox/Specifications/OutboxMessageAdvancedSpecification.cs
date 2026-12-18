@@ -11,8 +11,8 @@ public class OutboxMessageAdvancedSpecification : Specification<OutboxMessage>
             // note: All gets ignored in the subsequent query. Here for branching
             // logic only.
             OutboxMessageListView.All => new DateTime(2024,8,1),
-            OutboxMessageListView.CreatedToday => DateTime.Now.ToUniversalTime().Date,
-            OutboxMessageListView.Last30Days => DateTime.Now.ToUniversalTime().Date.AddDays(-30),
+            OutboxMessageListView.CreatedToday => DateExtensions.StartOfUkDayUtc(),
+            OutboxMessageListView.Last30Days => DateExtensions.StartOfUkDayUtc(30),
             _ => throw new ArgumentOutOfRangeException()
         };
 

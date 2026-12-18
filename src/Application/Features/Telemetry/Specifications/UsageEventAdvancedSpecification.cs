@@ -6,9 +6,9 @@ public class UsageEventAdvancedSpecification : Specification<UsageEvent>
 {
     public UsageEventAdvancedSpecification(UsageEventAdvancedFilter filter)
     {
-        var today = DateTime.UtcNow.Date;
-        var last7day = today.AddDays(-7);
-        var last30day = today.AddDays(-30);
+        var today = DateExtensions.StartOfUkDayUtc();
+        var last7day = DateExtensions.StartOfUkDayUtc(7);
+        var last30day = DateExtensions.StartOfUkDayUtc(30);
 
         Query
             .Where(p => p.Area == filter.Area, string.IsNullOrEmpty(filter.Area) == false)
