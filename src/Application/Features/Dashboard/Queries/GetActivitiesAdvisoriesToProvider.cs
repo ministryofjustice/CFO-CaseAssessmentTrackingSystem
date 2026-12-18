@@ -49,11 +49,11 @@ public static class GetActivitiesAdvisoriesToProvider
                     ActivityType = a.Type,
                     SupportWorker = sw.DisplayName,
                     CfoUser = includeInternalData ? cfoUser.DisplayName : null,
-                    PqaSubmittedDate = includeInternalData ? (DateTime?)pfa.PqaSubmittedDate : null,
-                    PqaUser = includeInternalData ? submittedByUser.DisplayName : null,
+                    PqaSubmittedDate = includeInternalData ? pfa.PqaSubmittedDate : null,
+                    PqaUser = submittedByUser.DisplayName,
                     AdvisoryDate = pfa.ActionDate,
                     FeedbackType = pfa.FeedbackType,
-                    Message = pfa.Message ?? ""
+                    Message = pfa.Message
                 };
 
             var result = await query.OrderBy(r => r.AdvisoryDate)
@@ -61,9 +61,7 @@ public static class GetActivitiesAdvisoriesToProvider
                             .ToArrayAsync(cancellationToken);
 
             return new ActivitiesAdvisoriesToProviderDto(result.ToList(), includeInternalData);
-
         }
-
     }
 
     public record ActivitiesAdvisoriesToProviderDto
@@ -74,8 +72,8 @@ public static class GetActivitiesAdvisoriesToProvider
             
             ChartData = tabularData
                 .GroupBy(td => new { td.ContractName, td.ActivityType })
-                .OrderBy(g => g.Key.ContractName)
-                .ThenBy(g => g.Key.ActivityType?.Name)
+                .OrderBy(g => g.Key.ContractName, StringComparer.CurrentCulture)
+                .ThenBy(g => g.Key.ActivityType?.Name, StringComparer.CurrentCulture)
                 .Select(g => new ActivitiesAdvisoriesChartData
                 {
                     ContractName = g.Key.ContractName,
@@ -107,6 +105,7 @@ public static class GetActivitiesAdvisoriesToProvider
         public int? FeedbackType { get; set; }
         public string? Message { get; set; }
     }
+    
     public record ActivitiesAdvisoriesChartData
     {
         public string? ContractName { get; set; }
@@ -115,5 +114,4 @@ public static class GetActivitiesAdvisoriesToProvider
         public int EscalationQueue { get; set; }
         public int QA2Queue { get; set; }
     }
-
 }

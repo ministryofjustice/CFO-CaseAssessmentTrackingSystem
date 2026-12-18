@@ -18,12 +18,10 @@ public static class GetEnrolmentAdvisoriesToProvider
 
     public class Handler(IUnitOfWork unitOfWork) : IQueryHandler<Query, Result<EnrolmentAdvisoriesToProviderDto>>
     {
-        
         public async Task<Result<EnrolmentAdvisoriesToProviderDto>> Handle(Query request, CancellationToken cancellationToken)
         {
             var context = unitOfWork.DbContext;
             var includeInternalData = request.IncludeInternalData && request.CurrentUser.HasInternalRole();
-
             
             var query = from pfe in context.ProviderFeedbackEnrolments
                 where pfe.Message != null
@@ -48,10 +46,10 @@ public static class GetEnrolmentAdvisoriesToProvider
                     SupportWorker = sw.DisplayName,
                     CfoUser = includeInternalData ? cfoUser.DisplayName : null,
                     PqaSubmittedDate = includeInternalData ? pfe.PqaSubmittedDate : null,
-                    PqaUser = includeInternalData ? submittedByUser.DisplayName : null,
+                    PqaUser = submittedByUser.DisplayName,
                     AdvisoryDate = pfe.ActionDate,
                     FeedbackType = pfe.FeedbackType,
-                    Message = (pfe.Message ?? "").Replace("\r", " ").Replace("\n", " ")
+                    Message = (pfe.Message).Replace("\r", " ").Replace("\n", " ")
                 };
 
             var result = await query.OrderBy(r => r.AdvisoryDate)
@@ -59,9 +57,7 @@ public static class GetEnrolmentAdvisoriesToProvider
                             .ToArrayAsync(cancellationToken);
 
             return new EnrolmentAdvisoriesToProviderDto(result, includeInternalData);
-
         }
-
     }
 
     public record EnrolmentAdvisoriesToProviderDto
@@ -72,7 +68,7 @@ public static class GetEnrolmentAdvisoriesToProvider
 
             ChartData = tabularData
                 .GroupBy(td => td.ContractName)
-                .OrderBy(g => g.Key)
+                .OrderBy(g => g.Key, StringComparer.CurrentCulture)
                 .Select(g => new EnrolmentAdvisoriesChartData
                 {
                     ContractName = g.Key,
@@ -101,6 +97,7 @@ public static class GetEnrolmentAdvisoriesToProvider
         public int? FeedbackType { get; set; }
         public string? Message { get; set; }
     }
+    
     public record EnrolmentAdvisoriesChartData
     {
         public string? ContractName { get; set; }
@@ -108,5 +105,4 @@ public static class GetEnrolmentAdvisoriesToProvider
         public int EscalationQueue { get; set; }
         public int QA2Queue { get; set; }
     }
-
 }
