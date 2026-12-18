@@ -14,7 +14,7 @@ public sealed class GrantAccessViaLocationTree(IUnitOfWork unitOfWork, ILocation
         var locations = unitOfWork.DbContext.ParticipantLocationHistories
                         .Where(h => h.ParticipantId == identifier)
                         .Where(h => h.To == null || h.To >= cutoff)
-                        .Select(h => h.LocationId!)
+                        .Select(h => h.LocationId)
                         .Distinct();
 
         var visibleLocationIds = locationService.GetVisibleLocations(currentUserService.TenantId!)

@@ -15,7 +15,7 @@ public class GrantAccessViaOpenPriSpecification(IUnitOfWork unitOfWork, ICurrent
         return pri switch
         {
             null => AccessGrant.NotGranted,
-            string p when p == currentUserService.UserId => AccessGrant.Granted,
+            var p when p == currentUserService.UserId => AccessGrant.Granted,
             _ => AccessGrant.NotGranted
         };
     }

@@ -16,7 +16,5 @@ public sealed class GrantAccessViaOwnershipTree(IUnitOfWork unitOfWork, ICurrent
 
         return await owners.AnyAsync(x => x.StartsWith(currentUserService.TenantId!), cancellationToken)
             ? AccessGrant.Granted : AccessGrant.NotGranted;
-
     }
-                 
 }

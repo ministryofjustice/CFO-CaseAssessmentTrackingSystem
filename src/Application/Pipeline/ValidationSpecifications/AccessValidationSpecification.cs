@@ -6,7 +6,8 @@ public abstract class AccessValidationSpecification
     /// Checks whether the specification is passed.
     /// </summary>
     /// <param name="identifier">The participant Id</param>
-    /// <param name="previousGrant">The current grant state. Used to short curcuit some checks</param>
+    /// <param name="previousGrant">The current grant state. Used to short circuit some checks</param>
+    /// <param name="cancellationToken">The cancellation token</param>
     /// <returns>
     ///     If true => Granted
     ///     If false => NotGranted
@@ -19,12 +20,12 @@ public abstract class AccessValidationSpecification
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if(previousGrant == AccessGrant.Denied)
+        if (previousGrant == AccessGrant.Denied)
         {
             return AccessGrant.Denied;
         }
 
-        if(CanDenyAccess is false && previousGrant == AccessGrant.Granted)
+        if (CanDenyAccess is false && previousGrant == AccessGrant.Granted)
         {
             return AccessGrant.Granted;
         }
@@ -44,6 +45,5 @@ public abstract class AccessValidationSpecification
     /// <summary>
     /// Order weighting. The higher the number the later the call (keep cheap specifications lower to run them first)
     /// </summary>
-    public abstract int Order { get; } 
-    
+    public abstract int Order { get; }
 }
