@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Cfo.Cats.Application.Common.Configuration;
+using Cfo.Cats.Application.Features.Outbox.Commands;
 using Cfo.Cats.Application.Outbox;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Pages;
@@ -27,7 +28,7 @@ public partial class IntegrationEvents
             .GetTypes()
             .Where(t => t is { IsAbstract: false, IsClass: true }
                         && typeof(IntegrationEvent).IsAssignableFrom(t))
-            .OrderBy(t => t.Name)
+            .OrderBy(t => t.Name, StringComparer.CurrentCulture)
             .ToArray();
     }
 
@@ -58,30 +59,17 @@ public partial class IntegrationEvents
 
         try
         {
-            object? message;
+            var result = await Mediator.Send(new PublishIntegrationEvent.Command
+            {
+                EventTypeName = _selectedType.FullName!,
+                PayloadJson = _json
+            });
 
-            try
+            if(result.Succeeded == false)
             {
-                message = JsonSerializer.Deserialize(_json, _selectedType);
-            }
-            catch (JsonException ex)
-            {
-                Snackbar.Add($"Invalid JSON: {ex.Message}", Severity.Error);
+                Snackbar.Add(result.ErrorMessage, Severity.Error);
                 return;
             }
-
-            if (message is null)
-            {
-                Snackbar.Add("The payload could not be deserialized.", Severity.Error);
-                return;
-            }
-
-            var insert = typeof(OutboxExtensions)
-                .GetMethod(nameof(OutboxExtensions.InsertOutboxMessage))!
-                .MakeGenericMethod(_selectedType);
-
-            await (Task)insert.Invoke(null, [Service.DbContext, message])!;
-            await Service.SaveChangesAsync();
 
             Snackbar.Add($"Published {_selectedType.Name} to the outbox.", Severity.Success);
         }

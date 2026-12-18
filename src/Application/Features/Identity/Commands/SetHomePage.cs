@@ -16,7 +16,7 @@ public static class SetHomePage
 
     /// <summary>
     /// Command to update the current user's home page preference.
-    /// Requires authorization via the AuthorizedUser policy.
+    /// Requires authorisation via the AuthorizedUser policy.
     /// </summary>
     [RequestAuthorize(Policy = SecurityPolicies.AuthorizedUser)]
     public class Command : ICommand<Result>
@@ -51,8 +51,24 @@ public static class SetHomePage
                 return Result.Failure("User not found");
             }
 
-            user.HomePage = request.HomePage;
+            user.HomePage = NormalizeHomePage(request.HomePage);
             return Result.Success();
+        }
+
+        private static string? NormalizeHomePage(string? homePage)
+        {
+            if (string.IsNullOrWhiteSpace(homePage))
+            {
+                return null;
+            }
+
+            var normalized = homePage.Trim();
+            if (normalized.Length > 1)
+            {
+                normalized = normalized.TrimEnd('/');
+            }
+
+            return normalized;
         }
     }
 

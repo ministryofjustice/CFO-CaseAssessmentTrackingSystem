@@ -1,5 +1,5 @@
-using Cfo.Cats.Application.Common.Interfaces.Locations;
 using Cfo.Cats.Application.Common.Security;
+using Cfo.Cats.Application.Features.Locations.Queries.GetAll;
 using Cfo.Cats.Application.Features.Participants.DTOs;
 using Cfo.Cats.Application.Features.Participants.Queries;
 using Cfo.Cats.Domain.Common.Enums;
@@ -12,10 +12,6 @@ namespace Cfo.Cats.Server.UI.Pages.Workspaces.Participants.Pages;
 
 public partial class Participant
 {
-
-    [Inject]
-    public ILocationService LocationService { get; set; } = null!;
-
     [Parameter] public string Id { get; set; } = null!;
 
     [CascadingParameter] public UserProfile UserProfile { get; set; } = null!;
@@ -32,6 +28,7 @@ public partial class Participant
     private readonly string _ownerLacksLocationVisibilityAlertMessage = ConstantString.OwnerLacksLocationVisibilityWarning;
 
     private readonly string _notActiveInFeedAlertMessage = ConstantString.LicenceEndedWarning;
+    private bool _ownerLocationVisible = true;
 
     private async Task ExpandAllPathwayPlan()
     {
@@ -77,9 +74,7 @@ public partial class Participant
                                   && Data!.ConsentStatus == ConsentStatus.GrantedStatus
                                   && Data.HasActiveRightToWork == false;
 
-    private bool ShowOwnerLocationVisibilityWarning() => Data!.OwnerTenantId is not null
-        && LocationService.GetVisibleLocations(Data.OwnerTenantId)
-            .Any(l => l.Name.Equals(Data.Location, StringComparison.CurrentCultureIgnoreCase)) == false;
+    private bool ShowOwnerLocationVisibilityWarning() => Data!.OwnerTenantId is not null && _ownerLocationVisible == false;
 
     protected override void OnDataLoaded(ParticipantSummaryDto data)
     {
@@ -92,6 +87,8 @@ public partial class Participant
             ConsentStatus = data.ConsentStatus,
             DateOfFirstConsent = data.DateOfFirstConsent
         };
+
+        _ = RefreshOwnerLocationVisibility(data);
     }
 
     protected override IQuery<Result<ParticipantSummaryDto>> CreateQuery() => 
@@ -100,4 +97,26 @@ public partial class Participant
             ParticipantId = Id,
             CurrentUser = UserProfile
         };
+
+    private async Task RefreshOwnerLocationVisibility(ParticipantSummaryDto data)
+    {
+        if (string.IsNullOrEmpty(data.OwnerTenantId))
+        {
+            _ownerLocationVisible = true;
+            return;
+        }
+
+        var result = await Service.Send(new GetAllLocationsQuery
+        {
+            TenantId = data.OwnerTenantId
+        });
+
+        _ownerLocationVisible = result is { Succeeded: true, Data: not null }
+            && result.Data.Any(l => l.Name.Equals(data.Location, StringComparison.CurrentCultureIgnoreCase));
+
+        if (IsDisposed == false)
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+    }
 }

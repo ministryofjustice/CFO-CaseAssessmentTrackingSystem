@@ -1,8 +1,8 @@
-using Cfo.Cats.Application.Common.Interfaces.Identity;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Announcements.Commands;
 using Cfo.Cats.Application.Features.Announcements.DTOs;
 using Cfo.Cats.Application.Features.Announcements.Queries;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Domain.Announcements;
 using Cfo.Cats.Server.UI.Services;
 
@@ -15,7 +15,6 @@ public partial class AnnouncementList
     [Parameter] public bool CanViewInternal { get; set; }
     [Parameter] public bool CanPublishImmediately { get; set; }
     [CascadingParameter] private UserProfile CurrentUser { get; set; } = null!;
-    [Inject] private IUserService UserService { get; set; } = null!;
     [Inject] private INotificationService NotificationService { get; set; } = null!;
     [Inject] private ILogger<AnnouncementList> Logger { get; set; } = null!;
 
@@ -32,6 +31,7 @@ public partial class AnnouncementList
         .ToArray();
     private bool _busy;
     private string? _error;
+    private Dictionary<string, (string DisplayName, string UserName)> _userLookup = [];
 
     private AnnouncementRevisionDto? DisplayedRevision(AnnouncementDto announcement)
         => Manage ? announcement.Pending ?? announcement.Published : announcement.Published;
@@ -52,6 +52,7 @@ public partial class AnnouncementList
             if (result is { Succeeded: true, Data: not null })
             {
                 _announcements = result.Data;
+                await LoadUsersAsync();
                 if (_selectedType is not null && !AvailableTypes.Contains(_selectedType))
                 {
                     _selectedType = null;
@@ -77,9 +78,14 @@ public partial class AnnouncementList
         && (CanPublishImmediately || announcement.Pending.SubmittedBy != CurrentUser.UserId);
 
     private string AccountName(string userId)
+        => _userLookup.TryGetValue(userId, out var user) ? $"{user.DisplayName} ({user.UserName})" : userId;
+
+    private async Task LoadUsersAsync()
     {
-        var user = UserService.DataSource.SingleOrDefault(u => u.Id == userId);
-        return user is null ? userId : $"{user.DisplayName} ({user.UserName})";
+        var usersResult = await GetNewMediator().Send(new GetVisibleUsers.Query());
+        _userLookup = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(u => u.Id, u => (u.DisplayName, u.UserName))
+            : [];
     }
 
     private async Task EditAsync(AnnouncementDto? announcement)

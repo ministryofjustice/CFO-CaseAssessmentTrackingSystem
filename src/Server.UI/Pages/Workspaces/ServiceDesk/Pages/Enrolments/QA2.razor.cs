@@ -5,9 +5,9 @@ using Cfo.Cats.Application.Features.Participants.DTOs;
 using Cfo.Cats.Application.Features.Participants.Queries;
 using Cfo.Cats.Application.Features.QualityAssurance.Commands;
 using Cfo.Cats.Application.Features.QualityAssurance.DTOs;
+using Cfo.Cats.Application.Features.QualityAssurance.Queries;
 using Cfo.Cats.Domain.Common.Enums;
 using Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Pages.Enrolments.Components;
-using Microsoft.EntityFrameworkCore;
 using IResult = Cfo.Cats.Application.Common.Interfaces.IResult;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Pages.Enrolments;
@@ -47,26 +47,21 @@ public partial class QA2
         try
         {
             _loadingQueueItem = true;
-            var uow = GetNewUnitOfWork();
+            var result = await GetNewMediator().Send(
+                new GetQa2EntryById.Query
+                {
+                    Id = queueEntryId,
+                    CurrentUser = UserProfile
+                },
+                ComponentCancellationToken);
 
-            var entry = await uow.DbContext.EnrolmentQa2Queue
-                .Include(q => q.SupportWorker)
-                .FirstOrDefaultAsync(x => x.Id == queueEntryId, ComponentCancellationToken);
-
-            if (entry is null)
+            if (result is { Succeeded: false } || result.Data is null)
             {
                 Snackbar.Add("Queue item not found.", Severity.Info);
                 return;
             }
 
-            _queueEntry = Mapper.Map<EnrolmentQueueEntryDto>(entry);
-
-            var createdByDisplayName = await uow.DbContext.Users
-                .Where(u => u.Id == entry.CreatedBy)
-                .Select(u => u.DisplayName)
-                .FirstOrDefaultAsync(ComponentCancellationToken);
-
-            _queueEntry.Qa1CompletedBy = createdByDisplayName;
+            _queueEntry = result.Data;
 
             _participantDto = await GetNewMediator().Send(new GetParticipantById.Query()
             {
@@ -80,47 +75,6 @@ public partial class QA2
             };
 
             await SetLatestParticipantAssessment(_queueEntry.ParticipantId);
-        }
-        finally
-        {
-            _loadingQueueItem = false;
-        }
-    }
-
-    private async Task GetQueueItem()
-    {
-        try
-        {
-            _loadingQueueItem = true;
-
-            var command = new GrabQa2Entry.Command()
-            {
-                CurrentUser = UserProfile!
-            };
-
-            var result = await GetNewMediator().Send(command);
-
-            if (result.Succeeded)
-            {
-                _queueEntry = result.Data!;
-
-                _participantDto = await GetNewMediator().Send(new GetParticipantById.Query()
-                {
-                    Id = _queueEntry.ParticipantId
-                });
-
-                Command = new SubmitQa2Response.Command()
-                {
-                    QueueEntryId = _queueEntry.Id,
-                    CurrentUser = UserProfile!
-                };
-
-                await SetLatestParticipantAssessment(_queueEntry.ParticipantId);
-            }
-            else
-            {
-                Snackbar.Add(result.ErrorMessage, Severity.Info);
-            }
         }
         finally
         {

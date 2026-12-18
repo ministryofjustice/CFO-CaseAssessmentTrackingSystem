@@ -5,8 +5,7 @@ using Cfo.Cats.Application.Features.Participants.DTOs;
 using Cfo.Cats.Application.Features.Participants.Queries;
 using Cfo.Cats.Application.Features.QualityAssurance.Commands;
 using Cfo.Cats.Application.Features.QualityAssurance.DTOs;
-using Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Pages.Enrolments.Components;
-using Microsoft.EntityFrameworkCore;
+using Cfo.Cats.Application.Features.QualityAssurance.Queries;
 using System.Text;
 using IResult = Cfo.Cats.Application.Common.Interfaces.IResult;
 
@@ -15,16 +14,15 @@ namespace Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Pages.Enrolments;
 public partial class QA1
 {
     private int CharacterCount => Command.Message?.Length ?? 0;
-    private QaExternalMessageWarning? _warningMessage;
     private MudForm? _form;
-    private EnrolmentQueueEntryDto? _queueEntry = null;
-    private ParticipantDto? _participantDto = null;
+    private EnrolmentQueueEntryDto? _queueEntry;
+    private ParticipantDto? _participantDto;
     private ParticipantAssessmentDto? _latestParticipantAssessmentDto;
-    private bool _saving = false;
+    private bool _saving;
     private bool _loadingQueueItem;
 
     [CascadingParameter]
-    public UserProfile? UserProfile { get; set; } = null!;
+    public UserProfile? UserProfile { get; set; }
 
     [SupplyParameterFromQuery]
     public Guid? QueueEntryId { get; set; }
@@ -32,7 +30,7 @@ public partial class QA1
     [SupplyParameterFromQuery(Name = "action")]
     public string? Action { get; set; }
 
-    private SubmitQa1Response.Command Command { get; set; } = default!;
+    private SubmitQa1Response.Command Command { get; set; } = null!;
     private Guid? _lastQueueEntryId;
     private string? _lastAction;
 
@@ -65,19 +63,21 @@ public partial class QA1
         try
         {
             _loadingQueueItem = true;
-            var uow = GetNewUnitOfWork();
+            var result = await GetNewMediator().Send(
+                new GetQa1EntryById.Query
+                {
+                    Id = queueEntryId,
+                    CurrentUser = UserProfile
+                },
+                ComponentCancellationToken);
 
-            var entry = await uow.DbContext.EnrolmentQa1Queue
-                .Include(q => q.SupportWorker)
-                .FirstOrDefaultAsync(x => x.Id == queueEntryId, ComponentCancellationToken);
-
-            if (entry is null)
+            if (result is { Succeeded: false } || result.Data is null)
             {
                 Snackbar.Add("Queue item not found.", Severity.Info);
                 return;
             }
 
-            _queueEntry = Mapper.Map<EnrolmentQueueEntryDto>(entry);
+            _queueEntry = result.Data;
 
             _participantDto = await GetNewMediator().Send(new GetParticipantById.Query()
             {
@@ -104,7 +104,7 @@ public partial class QA1
         {
             _loadingQueueItem = true;
 
-            GrabQa1Entry.Command command = new GrabQa1Entry.Command()
+            var command = new GrabQa1Entry.Command()
             {
                 CurrentUser = UserProfile!
             };
@@ -150,7 +150,7 @@ public partial class QA1
 
             var result = await GetNewMediator().Send(query);
 
-            if (result.Succeeded && result.Data != null)
+            if (result is { Succeeded: true, Data: not null })
             {
                 _latestParticipantAssessmentDto = result.Data.MaxBy(pa => pa.CreatedDate);
             }

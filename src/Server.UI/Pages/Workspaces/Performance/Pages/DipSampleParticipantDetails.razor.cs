@@ -1,4 +1,3 @@
-using Cfo.Cats.Application.Common.Interfaces.Identity;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Assessments.DTOs;
 using Cfo.Cats.Application.Features.Assessments.Queries;
@@ -21,9 +20,6 @@ public partial class DipSampleParticipantDetails
 
     [CascadingParameter]
     public UserProfile UserProfile { get; set; } = null!;
-
-    [Inject]
-    public IUserService UserService { get; set; } = null!;
 
     private string? SampleLabel => _participant is null ? null : $"{_participant.ContractName} ({_participant.PeriodFromDesc})";
 
@@ -165,7 +161,6 @@ public partial class DipSampleParticipantDetails
                     _error = dipSampleDtoResult.ErrorMessage;
                 }
             }
-
         }
         finally
         {
@@ -173,6 +168,7 @@ public partial class DipSampleParticipantDetails
         }
         
     }
+    
     protected override async Task OnAfterRenderAsync(bool firstRender) 
         => await JSRuntime.InvokeVoidAsync("removeInlineStyle", ".two-columns");
 

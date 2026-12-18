@@ -11,6 +11,7 @@ public partial class UserFormDialog
     public UserProfile UserProfile { get; set; } = null!;
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
     [Parameter] public ApplicationUserDto Model { get; set; } = null!;
+    [Parameter] public bool IsCreateMode { get; set; }
     private UserForm? _userForm;
 
     protected async Task Submit()

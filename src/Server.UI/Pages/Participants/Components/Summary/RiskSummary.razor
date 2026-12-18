@@ -21,7 +21,7 @@
                         @ParticipantSummaryDto.LatestRisk.Created.ToShortDateString() 
                     </DataListItem>
                     <DataListItem Label="Reviewed By">
-                        @(UserService.GetDisplayName(ParticipantSummaryDto.LatestRisk!.CreatedBy) ?? "Unknown")
+                        @GetDisplayName(ParticipantSummaryDto.LatestRisk!.CreatedBy)
                     </DataListItem>
                 }
                 <DataListItem Label="Risk Due" HelperText="@(ParticipantSummaryDto.RiskDue.HasValue ? ParticipantSummaryDto.RiskDue.Value.Humanize() : "")">

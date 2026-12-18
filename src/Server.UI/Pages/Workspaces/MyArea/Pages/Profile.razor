@@ -2,15 +2,12 @@
 
 @page "/pages/workspace/my-area/profile"
 
-@using Cfo.Cats.Infrastructure.Services
 @using Cfo.Cats.Server.UI.Pages.Workspaces.MyArea.Components
 @using Cfo.Cats.Server.UI.Pages.Workspaces.MyArea.Services
-@using Cfo.Cats.Domain.Identity
 
-@inherits OwningComponentBase<UserManager<ApplicationUser>>
+@inherits CatsComponentBase
 @inject IValidationService Validator
 @inject IStringLocalizer<Profile> L
-@inject INetworkIpProvider NetworkIpProvider
 
 <MyAreaPageHeader />
 
@@ -76,10 +73,24 @@
                         <MudTextField For="@(() => Model.Email)" @bind-Value="Model.Email" Label="@L["Email"]" Variant="Variant.Text" ReadOnly="true"></MudTextField>
                     </MudItem>
                     <MudItem sm="6" xs="12">
-                        <MudTextField For="@(() => Model.DisplayName)" @bind-Value="Model.DisplayName" Label="@L["Display Name"]" Variant="Variant.Text" Required="true"></MudTextField>
+                        <MudTextField For="@(() => Model.DisplayName)"
+                                      @bind-Value="Model.DisplayName"
+                                      Label="@L["Display Name"]"
+                                      Variant="Variant.Text"
+                                      Required="true"
+                                      MaxLength="100"
+                                      Counter="100"
+                                      Immediate="true"></MudTextField>
                     </MudItem>
                     <MudItem sm="6" xs="12">
-                        <MudTextField For="@(() => Model.PhoneNumber)" @bind-Value="Model.PhoneNumber" Label="@L["Phone Number"]" Variant="Variant.Text"></MudTextField>
+                        <MudTextField For="@(() => Model.PhoneNumber)"
+                                      @bind-Value="Model.PhoneNumber"
+                                      Label="@L["Phone Number"]"
+                                      Variant="Variant.Text"
+                                      InputType="InputType.Telephone"
+                                      MaxLength="20"
+                                      Immediate="true"
+                                      HelperText="@L["Up to 20 digits"]"></MudTextField>
                     </MudItem>
                     <MudItem sm="12" xs="12" Class="d-flex justify-end">
                         <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Edit" Href=@MyAreaLinks.PasswordReset.Href>
