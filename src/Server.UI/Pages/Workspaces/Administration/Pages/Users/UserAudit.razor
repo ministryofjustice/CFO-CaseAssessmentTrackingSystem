@@ -1,5 +1,6 @@
 ﻿@page "/pages/workspace/administration/users/useraudit"
 
+@using System.Globalization
 @using Cfo.Cats.Application.Features.Identity.DTOs
 @using Cfo.Cats.Application.Features.Identity.Specifications
 @using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components
@@ -56,7 +57,7 @@
                     Color="Color.Secondary" 
                     Variant="Variant.Filled" 
                     Loading="@_downloading" 
-                    OnClick="OnExport"
+                    OnClick="@OnExport"
                     StartIcon="@Icons.Material.Filled.CloudDownload" 
                     Size="Size.Small">
             @ConstantString.Export
@@ -71,7 +72,7 @@
         <MudTh><MudTableSortLabel T="IdentityAuditTrailDto" SortLabel="IpAddress">@_currentDto.GetMemberDescription(x => x.IpAddress)</MudTableSortLabel></MudTh>
     </HeaderContent>
     <RowTemplate>
-        <MudTd DataLabel="@_currentDto.GetMemberDescription(x => x.DateTime)">@context.DateTime</MudTd>
+        <MudTd DataLabel="@_currentDto.GetMemberDescription(x => x.DateTime)">@context.DateTime.ToUkTime().ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.CurrentCulture)</MudTd>
         <MudTd DataLabel="@_currentDto.GetMemberDescription(x => x.ActionType)">
             @if (context.ActionType is not null)
             {

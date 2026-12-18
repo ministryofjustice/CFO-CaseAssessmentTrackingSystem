@@ -1,4 +1,5 @@
-﻿@using Cfo.Cats.Application.Features.AuditTrails.DTOs
+﻿@using System.Globalization
+@using Cfo.Cats.Application.Features.AuditTrails.DTOs
 @using Cfo.Cats.Application.Features.AuditTrails.Specifications.SystemAuditTrail
 
 @inject IStringLocalizer<SystemAuditTrails> L
@@ -67,7 +68,7 @@
         <PropertyColumn Property="x => x.PrimaryKey" Title="@L[_currentDto.GetMemberDescription(x => x.PrimaryKey)]" />
         <PropertyColumn Property="x => x.DateTime" Title="@L[_currentDto.GetMemberDescription(x => x.DateTime)]">
             <CellTemplate>
-                <ToLocal DateTime="@context.Item.DateTime.ToLocalTime()" Format="dd/mm/yyyy HH:MM:ss"></ToLocal>
+                @context.Item.DateTime.ToUkTime().ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.CurrentCulture)
             </CellTemplate>
         </PropertyColumn>
     </Columns>

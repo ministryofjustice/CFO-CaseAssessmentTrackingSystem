@@ -1,3 +1,4 @@
+@using System.Globalization
 @using Cfo.Cats.Application.Features.Identity.DTOs
 @using Cfo.Cats.Application.Features.Identity.Specifications
 @using Humanizer
@@ -46,7 +47,9 @@
         </div>
     </ToolBarContent>
     <Columns>
-        <PropertyColumn Property="x => x.DateTime" Title="@_currentDto.GetMemberDescription(x => x.DateTime)" />
+        <PropertyColumn Property="x => x.DateTime" Title="@_currentDto.GetMemberDescription(x => x.DateTime)">
+            <CellTemplate>@context.Item.DateTime.ToUkTime().ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.CurrentCulture)</CellTemplate>
+        </PropertyColumn>
         <PropertyColumn Property="x => x.ActionType" Title="@_currentDto.GetMemberDescription(x => x.ActionType)">
             <CellTemplate>
                 @if (context.Item.ActionType is not null)
