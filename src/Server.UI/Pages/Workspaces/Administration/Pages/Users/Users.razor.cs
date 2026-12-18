@@ -28,15 +28,15 @@ public partial class Users
 
     private ApplicationUser? _currentUser;
     private IEnumerable<string> _currentRoles = [];
-    private int _defaultPageSize = 9;
+    private readonly int _defaultPageSize = 9;
     private readonly ApplicationUserDto _currentDto = new();
     private string _searchString = string.Empty;
     private string? _selectedTenantId;
     private string Title { get; set; } = "Users";
-    private readonly List<PermissionModel> _permissions = new();
+    private readonly List<PermissionModel> _permissions = [];
     private readonly IList<Claim> _assignedClaims = null!;
-    private List<ApplicationUserDto> _pagedUsers = new();
-    private HashSet<string> _expandedUsers = new();
+    private List<ApplicationUserDto> _pagedUsers = [];
+    private readonly HashSet<string> _expandedUsers = [];
     private bool _initialised;
     private bool _processing;
     private bool _showPermissionsDrawer;
@@ -50,6 +50,7 @@ public partial class Users
     private bool _canResetPassword;
     private bool _canManagePermissions;
     private bool _canMarkUserInReview;
+    private bool _canViewUserAudit;
     private bool _loading;
     private bool _downloading;
     private List<ApplicationRoleDto> _roles = new();
@@ -88,6 +89,10 @@ public partial class Users
             {
                 SecurityPolicies.Qa1,
                 (await AuthService.AuthorizeAsync(state.User, SecurityPolicies.Qa1)).Succeeded
+            },
+            {
+                SecurityPolicies.SystemFunctionsRead,
+                (await AuthService.AuthorizeAsync(state.User, SecurityPolicies.SystemFunctionsRead)).Succeeded
             }
         };
 
@@ -101,16 +106,17 @@ public partial class Users
         _canResetPassword = _policies.GetValueOrDefault(SecurityPolicies.SystemFunctionsWrite);
         _canManagePermissions = _policies.GetValueOrDefault(SecurityPolicies.SystemFunctionsWrite);
         _canMarkUserInReview = _policies.GetValueOrDefault(SecurityPolicies.MarkUserInReview);
+        _canViewUserAudit = _policies.GetValueOrDefault(SecurityPolicies.SystemFunctionsRead);
 
         _roles = await _roleManager.Roles
             .ProjectTo<ApplicationRoleDto>(Mapper.ConfigurationProvider)
             .ToListAsync();
 
-        _roleNames = _roles.OrderBy(x => x.Name).Select(x => x.Name);
+        _roleNames = _roles.OrderBy(x => x.Name, StringComparer.CurrentCulture).Select(x => x.Name);
 
         _tenants = TenantsService.DataSource
             .Where(x => x.Id.StartsWith(_currentUser!.TenantId!))
-            .OrderBy(t => t.Id)
+            .OrderBy(t => t.Id, StringComparer.CurrentCulture)
             .ToDictionary(k => k.Id, v => v.Name);
 
         UsersStateContainer.OnChange += OnPresenceChanged;
@@ -182,7 +188,7 @@ public partial class Users
             return;
         }
 
-        _searchString = text!.ToLower();
+        _searchString = text!.ToLowerInvariant();
         _currentPage = 1;
         await LoadUsersAsync();
     }
@@ -246,6 +252,12 @@ public partial class Users
 
     private async Task ShowIdentityAuditDialog(ApplicationUserDto model, string title)
     {
+        if (_canViewUserAudit is false)
+        {
+            Snackbar.Add(L["You are not authorized to view user audit history."], Severity.Error);
+            return;
+        }
+
         var parameters = new DialogParameters<UserAuditDialog>
         {
             { x => x.UserName, model.UserName }
