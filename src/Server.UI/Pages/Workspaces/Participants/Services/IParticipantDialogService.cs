@@ -2,6 +2,7 @@ using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Application.Features.Locations.DTOs;
 using Cfo.Cats.Server.UI.Components.Identity;
+using Cfo.Cats.Server.UI.Pages.Workspaces.Participants.Components;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.Participants.Services;
 
@@ -38,6 +39,15 @@ public interface IParticipantDialogService
     /// <param name="showAllOption">When true, offers an "All" option at the top of the list so an existing filter can be cleared. Should only be set when a tenant filter is currently applied.</param>
     /// <param name="allOptionLabel">The label shown for the "All" option.</param>
     /// <returns>The selected tenant, or null if canceled.</returns>
+    /// <summary>
+    /// Shows the age range dialog.
+    /// </summary>
+    /// <param name="minimumAge">The currently applied minimum age, if any.</param>
+    /// <param name="maximumAge">The currently applied maximum age, if any.</param>
+    /// <param name="maximumAllowedAge">The highest age that can be entered.</param>
+    /// <returns>The selected range (with no bounds for all ages), or null if canceled.</returns>
+    Task<AgeRange?> PromptForAgeRangeAsync(int? minimumAge, int? maximumAge, int maximumAllowedAge);
+
     Task<SelectedTenant?> PromptForTenantAsync(UserProfile currentUser, bool showAllOption = false, string allOptionLabel = "All Tenants");
 
     /// <summary>

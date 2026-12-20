@@ -2,14 +2,6 @@ using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Common.Validators;
 using Cfo.Cats.Application.Features.Assessments.Caching;
 using Cfo.Cats.Application.Features.Assessments.DTOs;
-using Cfo.Cats.Application.Features.Assessments.DTOs.V1.Pathways.Education;
-using Cfo.Cats.Application.Features.Assessments.DTOs.V1.Pathways.HealthAndAdditiction;
-using Cfo.Cats.Application.Features.Assessments.DTOs.V1.Pathways.Housing;
-using Cfo.Cats.Application.Features.Assessments.DTOs.V1.Pathways.Money;
-using Cfo.Cats.Application.Features.Assessments.DTOs.V1.Pathways.Relationships;
-using Cfo.Cats.Application.Features.Assessments.DTOs.V1.Pathways.ThoughtsAndBehaviours;
-using Cfo.Cats.Application.Features.Assessments.DTOs.V1.Pathways.WellbeingAndMentalHealth;
-using Cfo.Cats.Application.Features.Assessments.DTOs.V1.Pathways.Working;
 using Cfo.Cats.Application.Features.Locations.DTOs;
 using Cfo.Cats.Application.SecurityConstants;
 using Cfo.Cats.Domain.Entities.Assessments;
@@ -50,17 +42,7 @@ public static class BeginAssessment
             {
                 Id = Guid.CreateVersion7(),
                 ParticipantId = request.ParticipantId,
-                Pathways =
-                [
-                    new WorkingPathway(),
-                    new HousingPathway(),
-                    new MoneyPathway(),
-                    new EducationPathway(),
-                    new HealthAndAddictionPathway(),
-                    new RelationshipsPathway(),
-                    new ThoughtsAndBehavioursPathway(),
-                    new WellbeingAndMentalHealthPathway(),
-                ]
+                Pathways = AssessmentQuestionCatalogue.CreatePathways()
             };
 
             ParticipantAssessment pa = ParticipantAssessment.Create(assessment.Id, request.ParticipantId, _currentUserService.TenantId!, request.Location!.Id);

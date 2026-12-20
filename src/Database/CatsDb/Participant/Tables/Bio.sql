@@ -20,6 +20,10 @@ CREATE NONCLUSTERED INDEX [IX_Bio_ParticipantId]
     ON [Participant].[Bio]([ParticipantId] ASC);
 GO
 
+CREATE NONCLUSTERED INDEX [IX_Bio_ParticipantId_Completed]
+    ON [Participant].[Bio]([ParticipantId] ASC, [Completed] ASC);
+GO
+
 ALTER TABLE [Participant].[Bio]
     ADD CONSTRAINT [FK_Bio_Participant_ParticipantId] FOREIGN KEY ([ParticipantId]) REFERENCES [Participant].[Participant] ([Id]) ON DELETE CASCADE;
 GO

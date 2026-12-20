@@ -5,6 +5,7 @@ using Cfo.Cats.Application.Features.Participants.Commands;
 using Cfo.Cats.Server.UI.Components.Identity;
 using Cfo.Cats.Server.UI.Components.Locations;
 using Cfo.Cats.Server.UI.Pages.Participants.Components;
+using Cfo.Cats.Server.UI.Pages.Workspaces.Participants.Components;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.Participants.Services;
 
@@ -69,6 +70,36 @@ public class ParticipantDialogService(IDialogService dialogService) : IParticipa
 
         return result is { Canceled: false, Data: SelectedUser user }
             ? user
+            : null;
+    }
+
+    public async Task<AgeRange?> PromptForAgeRangeAsync(int? minimumAge, int? maximumAge, int maximumAllowedAge)
+    {
+        var parameters = new DialogParameters<SelectAgeRangeDialog>
+        {
+            { x => x.MinimumAge, minimumAge },
+            { x => x.MaximumAge, maximumAge },
+            { x => x.MaximumAllowedAge, maximumAllowedAge }
+        };
+
+        var options = new DialogOptions
+        {
+            CloseButton = true,
+            MaxWidth = MaxWidth.ExtraSmall,
+            FullWidth = true,
+            BackdropClick = false,
+            CloseOnEscapeKey = true
+        };
+
+        var dialog = await dialogService.ShowAsync<SelectAgeRangeDialog>(
+            "Select an age range",
+            parameters,
+            options);
+
+        var result = await dialog.Result;
+
+        return result is { Canceled: false, Data: AgeRange range }
+            ? range
             : null;
     }
 

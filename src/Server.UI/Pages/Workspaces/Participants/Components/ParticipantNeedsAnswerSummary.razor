@@ -1,0 +1,54 @@
+@using Cfo.Cats.Application.Features.Participants.Queries
+@using Cfo.Cats.Application.Features.Participants.Specifications
+
+<MudStack Class="mt-4">
+    <MudText Typo="Typo.body1">
+        @Summary.TotalParticipants matching participants. @Summary.ParticipantsWithBio of them have a completed bio.
+        Counts are based on each participant's latest completed assessment and bio.
+    </MudText>
+
+    @foreach (var source in Summary.Questions.GroupBy(q => q.Source))
+    {
+        <MudText Typo="Typo.h6" Class="mt-2">@source.Key.GetDescription()</MudText>
+        <MudExpansionPanels MultiExpansion="true">
+            @foreach (var section in source.GroupBy(q => (q.Section, q.SectionIcon)))
+            {
+                <MudExpansionPanel>
+                    <TitleContent>
+                        <div class="d-flex">
+                            <MudIcon Icon="@section.Key.SectionIcon" Color="Color.Primary" class="mr-3" />
+                            <MudText>@section.Key.Section</MudText>
+                        </div>
+                    </TitleContent>
+                    <ChildContent>
+                        <MudStack Spacing="4" Class="mb-4 px-10">
+                            @foreach (var question in section)
+                            {
+                                <MudStack Spacing="1">
+                                    <MudText Typo="Typo.subtitle2"><b>@question.Code</b> @question.Question</MudText>
+                                    <MudSimpleTable Dense="true" Hover="true">
+                                        <tbody>
+                                            @foreach (var option in question.Options)
+                                            {
+                                                var percentage = question.Respondents == 0 ? 0 : option.Count * 100.0 / question.Respondents;
+                                                <tr>
+                                                    <td style="width: 45%">@option.Option</td>
+                                                    <td style="width: 10%; text-align: right">@option.Count</td>
+                                                    <td style="width: 10%; text-align: right">@percentage.ToString("0")%</td>
+                                                    <td style="width: 35%">
+                                                        <MudProgressLinear Value="@percentage" Color="Color.Info" Rounded="true" Size="Size.Medium" />
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </MudSimpleTable>
+                                </MudStack>
+                            }
+                        </MudStack>
+                    </ChildContent>
+                </MudExpansionPanel>
+            }
+        </MudExpansionPanels>
+    }
+</MudStack>
+

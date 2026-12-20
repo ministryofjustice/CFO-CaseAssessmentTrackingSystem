@@ -1,0 +1,103 @@
+using Cfo.Cats.Application.Features.Assessments.DTOs;
+using Cfo.Cats.Application.Features.Documents.IntegrationEvents;
+using Cfo.Cats.Application.Features.Participants.DTOs;
+using Cfo.Cats.Application.Features.Participants.Queries;
+using Cfo.Cats.Domain.Entities.Documents;
+using Newtonsoft.Json;
+using Rebus.Handlers;
+
+namespace Cfo.Cats.Application.Features.Documents.IntegrationEventHandlers;
+
+public class DocumentExportParticipantNeedsIntegrationEventConsumer(
+    IUnitOfWork unitOfWork,
+    IExcelService excelService,
+    IUploadService uploadService,
+    IDomainEventDispatcher domainEventDispatcher,
+    ILogger<DocumentExportParticipantNeedsIntegrationEventConsumer> logger) : IHandleMessages<ExportDocumentIntegrationEvent>
+{
+    public async Task Handle(ExportDocumentIntegrationEvent context)
+    {
+        if (context.Key != DocumentTemplate.ParticipantNeeds.Name)
+        {
+            logger.LogDebug("Export document not supported by this handler");
+            return;
+        }
+
+        var document = await unitOfWork.DbContext.GeneratedDocuments.FindAsync(context.DocumentId);
+
+        if (document is null)
+        {
+            logger.LogError("Export participant needs document event raised for a document that does not exist. ({DocumentId})", context.DocumentId);
+            return;
+        }
+
+        try
+        {
+            var request = JsonConvert.DeserializeObject<ParticipantNeedsWithPagination.Query>(context.SearchCriteria!)
+                ?? throw new Exception();
+
+            request.PageNumber = 1;
+            request.PageSize = int.MaxValue;
+
+            // Hack: call handler directly (skips Authorization pipeline, as we're outside of the HttpContext).
+            var data = await new ParticipantNeedsWithPagination.Handler(unitOfWork).Handle(request, CancellationToken.None);
+
+            if (!data.Succeeded || data.Data is null)
+            {
+                throw new ApplicationException("Failed to fetch participant needs data");
+            }
+
+            var dataToColumnMapper = new Dictionary<string, Func<ParticipantNeedsDto, object?>>
+            {
+                { "Id", item => item.Id },
+                { "Participant", item => item.ParticipantName },
+                { "Status", item => item.EnrolmentStatus.Name },
+                { "Location", item => item.CurrentLocation },
+                { "Enrolled At", item => item.EnrolmentLocation },
+                { "Assignee", item => item.Owner },
+                { "Tenant", item => item.Tenant },
+                { "Assessment Completed", item => item.AssessmentCompleted },
+            };
+
+            foreach (var pathway in AssessmentQuestionCatalogue.Pathways)
+            {
+                dataToColumnMapper.Add(pathway, item => GetRagRating(item.Scores.FirstOrDefault(s => s.Pathway == pathway)?.Score));
+            }
+
+            var results = await excelService.ExportAsync(data.Data.Items, dataToColumnMapper);
+
+            var uploadRequest = new UploadRequest(document.Title!, UploadType.Document, results);
+
+            var result = await uploadService.UploadAsync($"MyDocuments/{context.UserId}", uploadRequest);
+
+            if (result.Succeeded)
+            {
+                document
+                    .WithStatus(DocumentStatus.Available)
+                    .SetURL(result);
+            }
+            else
+            {
+                logger.LogError("Failed to upload participant needs document {DocumentId}: {Errors}", context.DocumentId, string.Join(", ", result.Errors));
+                document.WithStatus(DocumentStatus.Error);
+            }
+
+            await domainEventDispatcher.DispatchEventsAsync(unitOfWork.DbContext, CancellationToken.None);
+            await unitOfWork.CommitTransactionAsync();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error exporting participant needs document {DocumentId}: {ErrorMessage}", context.DocumentId, ex.Message);
+            document.WithStatus(DocumentStatus.Error);
+            await unitOfWork.CommitTransactionAsync();
+        }
+    }
+
+    private static string? GetRagRating(double? score) => score switch
+    {
+        null or < 0 => null,
+        < RagThresholds.Red => "Red",
+        <= RagThresholds.Amber => "Amber",
+        _ => "Green"
+    };
+}

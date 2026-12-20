@@ -26,6 +26,7 @@ public partial class Index
         List<BreadcrumbLinkModel> links =
         [
             ParticipantLinks.All,
+            ParticipantLinks.Needs,
             ParticipantLinks.AllActivities,
             ParticipantLinks.MovedParticipants,
             ParticipantLinks.TasksDue,

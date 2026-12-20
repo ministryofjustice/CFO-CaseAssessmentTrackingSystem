@@ -23,6 +23,8 @@ internal class DocumentsBackgroundService(IServiceProvider provider, IConfigurat
        _activator.Handle<DocumentExportRiskDueAggregateIntegrationEventConsumer>(provider);
        _activator.Handle<DocumentExportRiskDueIntegrationEventConsumer>(provider);
        _activator.Handle<DocumentExportParticipantsIntegrationEventConsumer>(provider);
+       _activator.Handle<DocumentExportParticipantNeedsIntegrationEventConsumer>(provider);
+       _activator.Handle<DocumentExportParticipantNeedsSummaryIntegrationEventConsumer>(provider);
        _activator.Handle<DocumentExportPqaActivitiesIntegrationEventConsumer>(provider);
        _activator.Handle<DocumentExportActivitiesIntegrationEventConsumer>(provider);
        _activator.Handle<DocumentExportPqaEnrolmentsIntegrationEventConsumer>(provider);

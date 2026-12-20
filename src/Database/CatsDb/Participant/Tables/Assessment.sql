@@ -31,6 +31,10 @@ CREATE NONCLUSTERED INDEX [IX_Assessment_ParticipantId]
     ON [Participant].[Assessment]([ParticipantId] ASC);
 GO
 
+CREATE NONCLUSTERED INDEX [IX_Assessment_ParticipantId_Completed]
+    ON [Participant].[Assessment]([ParticipantId] ASC, [Completed] ASC);
+GO
+
 CREATE NONCLUSTERED INDEX [IX_Assessment_EditorId]
     ON [Participant].[Assessment]([EditorId] ASC);
 GO

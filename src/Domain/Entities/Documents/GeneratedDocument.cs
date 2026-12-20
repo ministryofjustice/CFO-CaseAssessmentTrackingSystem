@@ -88,6 +88,8 @@ public class DocumentTemplate : SmartEnum<DocumentTemplate>
     public static readonly DocumentTemplate ActivityPaymentsSummary = new(nameof(ActivityPaymentsSummary), 24);
     public static readonly DocumentTemplate EducationPaymentsSummary = new(nameof(EducationPaymentsSummary), 25);
     public static readonly DocumentTemplate EmploymentPaymentsSummary = new(nameof(EmploymentPaymentsSummary), 26);
+    public static readonly DocumentTemplate ParticipantNeeds = new(nameof(ParticipantNeeds), 27);
+    public static readonly DocumentTemplate ParticipantNeedsSummary = new(nameof(ParticipantNeedsSummary), 28);
     public static readonly DocumentTemplate PerformanceEnrolments = new(nameof(PerformanceEnrolments), 1800);
     public static readonly DocumentTemplate PerformanceInductions= new(nameof(PerformanceInductions), 1900);
     public static readonly DocumentTemplate PerformanceSupportAndReferral = new(nameof(PerformanceSupportAndReferral), 2000);

@@ -33,6 +33,7 @@
         {
             "" => [home],
             "all" => [home, ParticipantLinks.All.AsMudBreadcrumb()],
+            "needs" => [home, ParticipantLinks.Needs.AsMudBreadcrumb()],
             "activities" => [home, ParticipantLinks.AllActivities.AsMudBreadcrumb()],
             "tasks-due" => [home, ParticipantLinks.TasksDue.AsMudBreadcrumb()],
             "incoming-transfers" => BuildIncomingTransfersBreadcrumbs(home, uri),
@@ -63,6 +64,7 @@
             return from.ToString().ToLowerInvariant() switch
             {
                 "all" => [home, ParticipantLinks.All.AsMudBreadcrumb(), participant],
+                "needs" => [home, ParticipantLinks.Needs.AsMudBreadcrumb(), participant],
                 "activities" => [home, ParticipantLinks.AllActivities.AsMudBreadcrumb(), participant],
                 "tasks-due" => [home, ParticipantLinks.TasksDue.AsMudBreadcrumb(), participant],
                 "activepri" => [home, ParticipantLinks.AllPris.AsMudBreadcrumb(), participant],

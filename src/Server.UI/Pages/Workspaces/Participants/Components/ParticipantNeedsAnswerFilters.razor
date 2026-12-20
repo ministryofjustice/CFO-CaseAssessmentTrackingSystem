@@ -1,0 +1,68 @@
+@using Cfo.Cats.Application.Features.Participants.DTOs
+@using Cfo.Cats.Application.Features.Participants.Queries
+@using Cfo.Cats.Application.Features.Participants.Specifications
+
+<MudStack Spacing="2">
+    <MudText Typo="Typo.body2">
+        Only show participants who, for every question, gave any of the selected answers in their latest completed assessment or bio.
+    </MudText>
+
+    @foreach (var row in _rows)
+    {
+        var question = NeedsQuestionCatalogue.Find(row.Source, row.QuestionCode);
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+            <MudAutocomplete T="NeedsQuestionInfo"
+                             Label="Question"
+                             Value="@question"
+                             ValueChanged="@(q => OnQuestionChanged(row, q))"
+                             SearchFunc="@SearchQuestions"
+                             ToStringFunc="@(q => q is null ? string.Empty : $"{q.Source.GetDescription()} {q.Code} - {q.Question}")"
+                             MaxItems="null"
+                             ResetValueOnEmptyText="true"
+                             Clearable="true"
+                             Disabled="@Disabled"
+                             Style="flex: 3">
+                <ItemTemplate Context="q">
+                    <MudText Typo="Typo.body2"><b>@q.Code</b> @q.Question</MudText>
+                    <MudText Typo="Typo.caption">@q.Source.GetDescription() - @q.Section</MudText>
+                </ItemTemplate>
+            </MudAutocomplete>
+
+            <MudSelect T="string"
+                       Label="Answers"
+                       MultiSelection="true"
+                       SelectAll="true"
+                       SelectedValues="@row.Answers"
+                       SelectedValuesChanged="@(a => OnAnswersChanged(row, a))"
+                       MultiSelectionTextFunc="@(selected => string.Join(" or ", selected))"
+                       Disabled="@(Disabled || question is null)"
+                       Style="flex: 2">
+                @if (question is not null)
+                {
+                    @foreach (var option in question.Options)
+                    {
+                        <MudSelectItem T="string" Value="@option">@option</MudSelectItem>
+                    }
+                }
+            </MudSelect>
+
+            <MudTooltip Text="Remove question">
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Disabled="@Disabled" OnClick="@(() => RemoveRow(row))" />
+            </MudTooltip>
+        </MudStack>
+    }
+
+    <MudStack Row="true">
+        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
+                   Disabled="@(Disabled || _rows.Count >= ParticipantNeedsWithPagination.MaximumAnswerFilters)"
+                   OnClick="@AddRow">
+            Add question
+        </MudButton>
+        @if (_rows.Count > 0)
+        {
+            <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Clear" Disabled="@Disabled" OnClick="@ClearRows">
+                Clear questions
+            </MudButton>
+        }
+    </MudStack>
+</MudStack>

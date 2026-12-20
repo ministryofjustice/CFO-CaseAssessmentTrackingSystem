@@ -6,6 +6,7 @@ public static class ParticipantLinks
 {
     public static BreadcrumbLinkModel Home => new ( "Participants", "" ,"/pages/workspace/participants");
     public static BreadcrumbLinkModel All = new(nameof(All), "Access all participants" , $"{Home.Href}/all");
+    public static BreadcrumbLinkModel Needs = new("Participant Needs", "Find participants by the needs identified in their latest assessment", $"{Home.Href}/needs");
     public static BreadcrumbLinkModel Participant(string id) => new(id, "Participant by id" , $"{Home.Href}/{id}");
 
     public static BreadcrumbLinkModel AllPris = new ("PRI List", "Displays a list of PRIs" , $"{Home.Href}/pre-release-inventory");

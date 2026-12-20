@@ -22,4 +22,14 @@ public static class DateExtensions
 
         return age;
     }
+
+    /// <summary>
+    /// The latest date of birth for someone to be at least <paramref name="age"/> on <paramref name="asOf"/>.
+    /// </summary>
+    public static DateOnly LatestDateOfBirthForMinimumAge(this DateOnly asOf, int age) => asOf.AddYears(-age);
+
+    /// <summary>
+    /// The earliest date of birth for someone to be at most <paramref name="age"/> on <paramref name="asOf"/>.
+    /// </summary>
+    public static DateOnly EarliestDateOfBirthForMaximumAge(this DateOnly asOf, int age) => asOf.AddYears(-(age + 1)).AddDays(1);
 }

@@ -1,0 +1,212 @@
+@page "/pages/workspace/participants/needs"
+@attribute [Authorize(Policy = SecurityPolicies.AuthorizedUser)]
+@inherits CatsComponent<PaginatedData<ParticipantNeedsDto>>
+
+@using Cfo.Cats.Application.Features.Assessments.DTOs
+@using Cfo.Cats.Application.Features.Participants.DTOs
+@using Cfo.Cats.Application.Features.Participants.Queries
+@using Cfo.Cats.Application.Features.Participants.Specifications
+@using Cfo.Cats.Application.SecurityConstants
+@using Cfo.Cats.Server.UI.Pages.Participants.Components
+@using Cfo.Cats.Server.UI.Pages.Workspaces.Participants.Components
+
+<ParticipantsPageHeader />
+
+<MudStack>
+    <MudStack Row="true" Justify="Justify.FlexEnd" AlignItems="AlignItems.Center">
+        <MudTextField T="string" Value="@Query.Keyword" Placeholder="@ConstantString.Search"
+                      ValueChanged="@OnSearch" Clearable="true" ShrinkLabel="true"
+                      AdornmentIcon="@Icons.Material.Filled.Search" Adornment="Adornment.Start"
+                      AdornmentColor="Color.Secondary" />
+        <MudSpacer />
+        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Info" Disabled="@Loading"
+                   StartIcon="@Icons.Material.Filled.Refresh" OnClick="@Refresh">
+            @ConstantString.Refresh
+        </MudButton>
+        <MudLoadingButton Color="Color.Secondary" Variant="Variant.Filled" Loading="@_downloading" OnClick="@OnExport"
+                          StartIcon="@Icons.Material.Filled.CloudDownload" Size="Size.Small">
+            @ConstantString.Export
+        </MudLoadingButton>
+    </MudStack>
+
+    <MudPaper Outlined="true" Class="pa-4">
+        <MudStack Row="true" AlignItems="AlignItems.Center">
+            <MudText Typo="Typo.h6">Pathway needs</MudText>
+            <MudSpacer />
+            @if (Query.Pathways.Any(p => p.Level != PathwayNeedLevel.Any) || Query.Answers.Length > 0)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Clear" Disabled="@Loading" OnClick="@ClearNeedsFilters">
+                    Clear all
+                </MudButton>
+            }
+        </MudStack>
+        <MudText Typo="Typo.body2" Class="mb-2">
+            Only show participants whose latest completed assessment meets every selected threshold.
+            "Amber+" includes amber and red.
+        </MudText>
+        <MudGrid Spacing="2">
+            @foreach (var filter in Query.Pathways)
+            {
+                <MudItem xs="12" sm="6" md="3">
+                    <MudStack Spacing="1">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                            <MudIcon Icon="@Pathway.FromName(filter.Pathway).Icon" Size="Size.Small" />
+                            <MudText Typo="Typo.subtitle2">@filter.Pathway</MudText>
+                        </MudStack>
+                        <MudToggleGroup T="PathwayNeedLevel"
+                                        Value="@filter.Level"
+                                        ValueChanged="@(level => OnPathwayLevelChanged(filter, level))"
+                                        SelectionMode="SelectionMode.SingleSelection"
+                                        Color="@GetToggleColour(filter.Level)"
+                                        Disabled="@Loading"
+                                        Size="Size.Small">
+                            <MudToggleItem Value="PathwayNeedLevel.Any">Any</MudToggleItem>
+                            <MudToggleItem Value="PathwayNeedLevel.AmberOrWorse">Amber+</MudToggleItem>
+                            <MudToggleItem Value="PathwayNeedLevel.Red">Red</MudToggleItem>
+                        </MudToggleGroup>
+                    </MudStack>
+                </MudItem>
+            }
+        </MudGrid>
+    </MudPaper>
+
+    <MudExpansionPanels Outlined="true">
+        <MudExpansionPanel Text="@($"Advanced search ({Query.Answers.Length} question{(Query.Answers.Length == 1 ? "" : "s")} applied)")"
+                           Expanded="@(Query.Answers.Length > 0)">
+            <ParticipantNeedsAnswerFilters @ref="_answerFilters"
+                                           Filters="@Query.Answers"
+                                           FiltersChanged="@OnAnswerFiltersChanged"
+                                           Disabled="@Loading" />
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+
+    <MudStack Row="true" Justify="Justify.FlexEnd" AlignItems="AlignItems.Center">
+        <MudToggleGroup T="bool" Value="@_summary" ValueChanged="@OnSummaryChanged" Disabled="@Loading"
+                        SelectionMode="SelectionMode.SingleSelection" Color="Color.Info" Size="Size.Small">
+            <MudToggleItem Value="false">Participants</MudToggleItem>
+            <MudToggleItem Value="true">Summary</MudToggleItem>
+        </MudToggleGroup>
+
+        @if (_summary)
+        {
+            <MudText>@(_summaryData?.TotalParticipants ?? 0) records</MudText>
+        }
+        else
+        {
+            <MudPagination Rectangular="true"
+                           Variant="Variant.Text"
+                           @bind-Selected="Query.PageNumber"
+                           @bind-Selected:after="@Refresh"
+                           Disabled="@Loading"
+                           Count="@(Data?.TotalPages ?? 0)"
+                           MiddleCount="2"
+                           BoundaryCount="1"
+                           Size="Size.Small" />
+
+            <MudText>@(Data?.TotalItems ?? 0) records</MudText>
+        }
+
+        <MudSpacer />
+
+        <MudButton Size="Size.Small" Variant="Variant.Text" Disabled="@Loading" OnClick="@ShowAssigneeDialog" EndIcon="@Icons.Material.Filled.KeyboardArrowDown">
+            @(string.IsNullOrEmpty(Query.OwnerId) ? "All Assignees" : _users.GetValueOrDefault(Query.OwnerId, "Unknown"))
+        </MudButton>
+        <MudButton Size="Size.Small" Variant="Variant.Text" Disabled="@Loading" OnClick="@ShowLocationDialog" EndIcon="@Icons.Material.Filled.KeyboardArrowDown">
+            @(Query.Locations is [] ? "All Locations" : _locations.GetValueOrDefault(Query.Locations[0], "Unknown"))
+        </MudButton>
+        <MudMenu Size="Size.Small" Label="@(Query.Gender ?? "All Genders")" Disabled="@Loading" EndIcon="@Icons.Material.Filled.KeyboardArrowDown">
+            <MudMenuItem Label="All" OnClick="@(() => OnGenderChanged(null))" />
+            <MudMenuItem Label="@Sex.Male" OnClick="@(() => OnGenderChanged(Sex.Male))" />
+            <MudMenuItem Label="@Sex.Female" OnClick="@(() => OnGenderChanged(Sex.Female))" />
+        </MudMenu>
+        <MudButton Size="Size.Small" Variant="Variant.Text" Disabled="@Loading" OnClick="@ShowAgeRangeDialog" EndIcon="@Icons.Material.Filled.KeyboardArrowDown">
+            @GetAgeRangeLabel()
+        </MudButton>
+        <MudMenu Size="Size.Small" Label="@($"Sort: {Query.OrderBy}")" Disabled="@(_summary || Loading)" EndIcon="@Icons.Material.Filled.KeyboardArrowDown">
+            <MudMenuItem Label="Id" OnClick="@(() => SortBy("Id"))" />
+            <MudMenuItem Label="First Name" OnClick="@(() => SortBy("FirstName"))" />
+            <MudMenuItem Label="Last Name" OnClick="@(() => SortBy("LastName"))" />
+            <MudMenuItem Label="Assignee" OnClick="@(() => SortBy("Owner"))" />
+            <MudMenuItem Label="Current Location" OnClick="@(() => SortBy("CurrentLocation"))" />
+            <MudMenuItem Label="Enrolment Status" OnClick="@(() => SortBy("EnrolmentStatus"))" />
+            <MudMenuItem Label="Assessment Completed" OnClick="@(() => SortBy("AssessmentCompleted"))" />
+        </MudMenu>
+        <MudTooltip Text="Clear search parameters">
+            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Clear" Disabled="@Loading" OnClick="@ClearSearch" />
+        </MudTooltip>
+    </MudStack>
+
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Style="@(Loading ? null : "visibility: hidden")" />
+</MudStack>
+
+@if (ErrorMessage is not null)
+{
+    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="mt-4">@ErrorMessage</MudAlert>
+}
+
+<div style="@(Loading ? "opacity: 0.5; pointer-events: none;" : null)">
+@if (_summary)
+{
+    @if (_summaryData is { TotalParticipants: > 0 })
+    {
+        <ParticipantNeedsAnswerSummary Summary="@_summaryData" />
+    }
+    else if (Loading)
+    {
+        <MudLoading Text="Loading..." />
+    }
+    else if (ErrorMessage is null)
+    {
+        <MudAlert Severity="Severity.Info" Class="mt-4">No participants with a completed assessment match the current filters.</MudAlert>
+    }
+}
+else if (Data is not null && Data.Items.Any())
+{
+    <MudStack Class="mt-4">
+        @foreach (var item in Data.Items)
+        {
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudStack>
+                    <MudStack Row="true" AlignItems="AlignItems.Center">
+                        <MudText Typo="Typo.body1">@item.Id @item.ParticipantName</MudText>
+                        <MudSpacer />
+                        <MudText Typo="Typo.body1">@item.CurrentLocation</MudText>
+                    </MudStack>
+                    <MudStack Row="true">
+                        <MudText Typo="Typo.body1">
+                            @(item.EnrolmentLocation is null ? "Not Enrolled" : $"Enrolled at {item.EnrolmentLocation} ({item.EnrolmentStatus.Name}).")
+                            Assessment completed @item.AssessmentCompleted.ToShortDateString().
+                        </MudText>
+                        <MudSpacer />
+                        <MudText Typo="Typo.body1">Assigned to @item.Owner (@item.Tenant)</MudText>
+                    </MudStack>
+                    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+                        @foreach (var pathway in _pathways)
+                        {
+                            <RagComponent Pathway="@GetScore(item, pathway)" />
+                        }
+                    </MudStack>
+                </MudStack>
+                <MudDivider Class="mt-4 mb-2" />
+                <MudStack Row="true" Justify="Justify.FlexEnd">
+                    <MudButton Variant="Variant.Filled"
+                               StartIcon="@Icons.Material.Filled.AssignmentInd"
+                               Size="Size.Small"
+                               Color="Color.Secondary"
+                               OnClick="@(() => ViewParticipant(item))">
+                        @ConstantString.ViewParticipant
+                    </MudButton>
+                </MudStack>
+            </MudPaper>
+        }
+    </MudStack>
+}
+else if (Loading)
+{
+    <MudLoading Text="Loading..." />
+}
+else if (ErrorMessage is null)
+{
+    <MudAlert Severity="Severity.Info" Class="mt-4">No participants with a completed assessment match the current filters.</MudAlert>
+}
+</div>
