@@ -78,6 +78,7 @@ redisPortForward:
 # Files sync daily from prod. The SQL restore stays suspended (the default) and is
 # run on demand: kubectl create job --from=cronjob/sqlserver-restore sqlserver-restore-manual
 bucketSync:
+  enabled: true
   suspend: false
 
 sqlRestore:
