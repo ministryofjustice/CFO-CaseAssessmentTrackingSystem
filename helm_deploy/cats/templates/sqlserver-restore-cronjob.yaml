@@ -35,6 +35,8 @@ spec:
           volumes:
             - name: work
               emptyDir: {}
+            - name: aws-home
+              emptyDir: {}
           initContainers:
             - name: find-latest-backup
               image: {{ .Values.sqlRestore.awsCliImage | quote }}
@@ -46,6 +48,8 @@ spec:
               volumeMounts:
                 - name: work
                   mountPath: /work
+                - name: aws-home
+                  mountPath: /tmp/aws-home
               command: ["/bin/bash", "-c"]
               args:
                 - |
@@ -62,6 +66,8 @@ spec:
                   echo "Latest backup: ${KEY}"
                   printf '%s' "${KEY}" > /work/key
               env:
+                - name: HOME
+                  value: /tmp/aws-home
                 - name: SOURCE_BUCKET
                   value: {{ .Values.sqlRestore.sourceBucket | quote }}
                 - name: DATABASE_NAME
