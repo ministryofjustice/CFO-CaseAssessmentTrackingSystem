@@ -23,10 +23,15 @@ jobs:
           ref: ${{ github.base_ref }}
           path: base
 
-      - name: Setup .NET
+      - name: Setup PR .NET SDK
         uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7
         with:
           global-json-file: pr/global.json
+
+      - name: Setup baseline .NET SDK
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7
+        with:
+          global-json-file: base/global.json
 
       - name: Install sqlpackage
         run: dotnet tool install --global microsoft.sqlpackage
