@@ -326,7 +326,7 @@ sqlRestore:
 # Bucket sync — non-prod only. One-way daily sync of prod files into this environment's bucket.
 # ---------------------------------------------------------------------------
 bucketSync:
-  enabled: true
+  enabled: false
   schedule: "0 4 * * *"
   suspend: true
   successfulJobsHistoryLimit: 7
