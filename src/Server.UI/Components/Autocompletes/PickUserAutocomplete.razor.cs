@@ -1,5 +1,5 @@
-﻿using Cfo.Cats.Application.Common.Interfaces.Identity;
-using Cfo.Cats.Application.Features.Identity.DTOs;
+﻿using Cfo.Cats.Application.Features.Identity.DTOs;
+using Cfo.Cats.Application.Features.Identity.Queries;
 
 namespace Cfo.Cats.Server.UI.Components.Autocompletes;
 
@@ -8,23 +8,11 @@ public class PickUserAutocomplete : MudAutocomplete<ApplicationUserDto>
     private IReadOnlyList<ApplicationUserDto> _userList = [];
 
     [Parameter, EditorRequired]
-    public string TenantId { get; set; } = default!;
+    public string TenantId { get; set; } = null!;
 
-    [Inject]
-    private IUserService UserService { get; set; } = default!;
+    [Inject] private IMediator Mediator { get; set; } = null!;
 
-    protected override void OnInitialized() => UserService.OnChange += TenantsService_OnChange;
-
-    private void TenantsService_OnChange() => InvokeAsync(StateHasChanged);
-
-    protected override ValueTask DisposeAsyncCore()
-    {
-        UserService.OnChange -= TenantsService_OnChange;
-        return base.DisposeAsyncCore();
-    }
-    
-
-    public override Task SetParametersAsync(ParameterView parameters)
+    public override async Task SetParametersAsync(ParameterView parameters)
     {
         SearchFunc = SearchKeyValues;
         Clearable = true;
@@ -32,12 +20,16 @@ public class PickUserAutocomplete : MudAutocomplete<ApplicationUserDto>
         ShowProgressIndicator = true;
         Strict = true;
         MaxItems = 50;
+        var usersResult = await Mediator.Send(new GetVisibleUsers.Query());
+        var users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.AsEnumerable()
+            : [];
         _userList = string.IsNullOrEmpty(TenantId)
-            ? UserService.DataSource
-            : UserService.DataSource.Where(x => x.TenantId!.StartsWith(TenantId)).ToList().AsReadOnly();
+            ? users.ToList().AsReadOnly()
+            : users.Where(x => x.TenantId?.StartsWith(TenantId) == true).ToList().AsReadOnly();
         ToStringFunc = user => user?.DisplayName;
 
-        return base.SetParametersAsync(parameters);
+        await base.SetParametersAsync(parameters);
     }
 
     private Task<IEnumerable<ApplicationUserDto>> SearchKeyValues(string? value, CancellationToken cancellation)
@@ -53,5 +45,4 @@ public class PickUserAutocomplete : MudAutocomplete<ApplicationUserDto>
 
         return Task.FromResult(result?.AsEnumerable() ?? []);
     }
-
 }

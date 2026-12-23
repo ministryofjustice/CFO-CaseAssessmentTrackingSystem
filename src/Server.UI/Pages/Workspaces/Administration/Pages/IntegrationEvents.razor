@@ -1,12 +1,11 @@
 @page "/pages/workspace/administration/integrationevents"
 
-@using Cfo.Cats.Application.Common.Interfaces
-@using Cfo.Cats.Application.Outbox
 @using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components
 
 @attribute [Authorize(Policy = SecurityPolicies.ServiceDeskManagement)]
 
-@inherits OwningComponentBase<IUnitOfWork>
+@inherits CatsComponentBase
+@inject IMediator Mediator
 
 <PageTitle>Integration Events</PageTitle>
 
@@ -43,7 +42,7 @@ else
                               Style="font-family: monospace;" />
 
                 <MudButton Variant="Variant.Filled" Color="Color.Primary"
-                           OnClick="Publish" Disabled="@(_selectedType is null || _publishing)"
+                           OnClick="@Publish" Disabled="@(_selectedType is null || _publishing)"
                            StartIcon="@Icons.Material.Filled.Send">
                     @if (_publishing)
                     {

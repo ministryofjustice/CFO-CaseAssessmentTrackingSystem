@@ -1,7 +1,5 @@
 @page "/pages/qa/activities/qa1/"
 @page "/pages/workspace/servicedesk/activities/qa1"
-@inherits CatsComponentBase
-@attribute [Authorize(Policy = SecurityPolicies.Qa1)]
 
 @using Cfo.Cats.Application.Common.Validators
 @using Cfo.Cats.Application.Features.Activities.Commands
@@ -9,6 +7,9 @@
 @using Cfo.Cats.Application.Features.Activities.Queries
 @using Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Components
 @using Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Pages.Activities.Components
+
+@inherits CatsComponentBase
+@attribute [Authorize(Policy = SecurityPolicies.Qa1)]
 
 <ServiceDeskPageHeader />
 
@@ -21,8 +22,6 @@
         align-items: center;
     }
  </style>
-
-<ActivityQaExternalMessageWarning @ref="warningMessage" />
 
 <MudContainer Style="width: 100%; min-width: 480px;" MaxWidth="MaxWidth.ExtraLarge">
     <MudText Typo="Typo.h5" Class="mb-5">
@@ -87,14 +86,14 @@
 
                                 <MudGrid Class="py-4">
                                     <MudItem xs="12">
-                                        <MudTextField @bind-Value="Command.Message" Label="Message" Lines="5" For="() => Command.Message" MaxLength="@ValidationConstants.NotesLength" Immediate="true" oninput="UpdateCharacterCount" />
-                                        <MudText Class="ml-2">Characters: @characterCount / 1000</MudText>
+                                        <MudTextField @bind-Value="Command.Message" Label="Message" Lines="5" For="() => Command.Message" MaxLength="@ValidationConstants.NotesLength" Immediate="true" @oninput="UpdateCharacterCount" />
+                                        <MudText Class="ml-2">Characters: @CharacterCount / 1000</MudText>
                                     </MudItem>
                                 </MudGrid>
                             </MudForm>
 
                             <MudContainer Class="d-flex px-0 pt-8">
-                                <MudLoadingButton Color="Color.Primary" OnClick="SubmitToQa" Variant="Variant.Filled" Loading="_saving">Submit</MudLoadingButton>
+                                <MudLoadingButton Color="Color.Primary" OnClick="@SubmitToQa" Variant="Variant.Filled" Loading="_saving">Submit</MudLoadingButton>
                             </MudContainer>
                         }
                         else
@@ -119,15 +118,14 @@
 
 @code {
     
-    private bool _saving = false;    
-    private ActivityQaExternalMessageWarning? warningMessage;
+    private bool _saving;    
     private MudForm? _form;
-    private ActivityQueueEntryDto? _queueEntry = null;
-    private ActivityQaDetailsDto? _activityQaDetailsDto = null;
+    private ActivityQueueEntryDto? _queueEntry;
+    private ActivityQaDetailsDto? _activityQaDetailsDto;
     private bool _loadingQueueItem;
 
     [CascadingParameter]
-    public UserProfile? UserProfile { get; set; } = null!;
+    public UserProfile? UserProfile { get; set; }
 
     [SupplyParameterFromQuery]
     public Guid? QueueEntryId { get; set; }
@@ -135,7 +133,7 @@
     [SupplyParameterFromQuery(Name = "action")]
     public string? Action { get; set; }
 
-    private SubmitActivityQa1Response.Command Command { get; set; } = default!;
+    private SubmitActivityQa1Response.Command Command { get; set; } = null!;
     private Guid? _lastQueueEntryId;
     private string? _lastAction;
 
@@ -168,18 +166,21 @@
         try
         {
             _loadingQueueItem = true;
-            var uow = GetNewUnitOfWork();
+            var result = await GetNewMediator().Send(
+                new GetActivityQa1EntryById.Query
+                {
+                    Id = queueEntryId,
+                    CurrentUser = UserProfile
+                },
+                ComponentCancellationToken);
 
-            var entry = await uow.DbContext.ActivityQa1Queue
-                .FirstOrDefaultAsync(x => x.Id == queueEntryId, ComponentCancellationToken);
-
-            if (entry is null)
+            if (result is { Succeeded: false } || result.Data is null)
             {
                 Snackbar.Add("Queue item not found.", Severity.Info);
                 return;
             }
 
-            _queueEntry = Mapper.Map<ActivityQueueEntryDto>(entry);
+            _queueEntry = result.Data;
 
             var activity = await GetNewMediator().Send(new GetActivityById.Query()
                     {
@@ -292,7 +293,7 @@
         });
     }
 
-    private int characterCount => Command.Message?.Length ?? 0;
+    private int CharacterCount => Command.Message?.Length ?? 0;
 
     private void UpdateCharacterCount(ChangeEventArgs args)
     {

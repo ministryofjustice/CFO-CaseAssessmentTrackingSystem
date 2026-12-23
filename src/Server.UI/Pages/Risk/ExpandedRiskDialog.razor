@@ -1,8 +1,9 @@
-﻿@using Cfo.Cats.Application.Common.Interfaces.Identity
+﻿@using System.Globalization
+@using Cfo.Cats.Application.Features.Identity.Queries
 @using Cfo.Cats.Application.Features.Participants.DTOs
 @using Humanizer
 
-@inject IUserService UserService
+@inject IMediator Mediator
 
 <MudDialog>
     <DialogContent>
@@ -14,7 +15,7 @@
                             <MudText Typo="Typo.subtitle2">Last Reviewed</MudText>
                         </dt>
                         <dd>
-                            <MudTooltip Text="@Model.Created.ToString("dd/MM/yyyy hh:mm")">
+                            <MudTooltip Text="@Model.Created.ToString("dd/MM/yyyy hh:mm", CultureInfo.CurrentCulture)">
                                 <MudText Typo="Typo.body1">
                                     @Model.Created.Humanize()
                                 </MudText>
@@ -26,7 +27,7 @@
                             <MudText Typo="Typo.subtitle2">Reviewed By</MudText>
                         </dt>
                         <dd>
-                            <MudText Typo="Typo.body1">@(UserService.GetDisplayName(Model.CreatedBy) ?? "Unknown")</MudText>
+                            <MudText Typo="Typo.body1">@GetDisplayName(Model.CreatedBy)</MudText>
                         </dd>
                     </div>
                     <div class="description-pair">
@@ -44,7 +45,7 @@
                                 <MudText Typo="Typo.subtitle2">@Model.GetMemberDescription(x => x.ReferredOn)</MudText>
                             </dt>
                             <dd>
-                                <MudText Typo="Typo.body1">@Model.ReferredOn.Value.ToString("dd/MM/yyyy")</MudText>
+                                <MudText Typo="Typo.body1">@Model.ReferredOn.Value.ToString("dd/MM/yyyy", CultureInfo.CurrentCulture)</MudText>
                             </dd>
                         </div>
                     }
@@ -72,6 +73,19 @@
     
     [Parameter, EditorRequired]
     public required RiskSummaryDto Model { get; set; }
+
+    private IDictionary<string, string> _users = new Dictionary<string, string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var usersResult = await Mediator.Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
+    }
+
+    private string GetDisplayName(string? userId)
+        => !string.IsNullOrWhiteSpace(userId) && _users.TryGetValue(userId, out var name) ? name : "Unknown";
     
     private void Cancel() => MudDialog.Cancel();
 }

@@ -1,15 +1,15 @@
 using Cfo.Cats.Application.Features.Assessments.DTOs;
 using Cfo.Cats.Application.Features.Assessments.Queries;
-using Microsoft.JSInterop;
+using Cfo.Cats.Application.Features.Identity.Queries;
 using System.Collections.Concurrent;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.Performance.Components;
 
 public partial class OutcomeQualityDipSampleAssessmentComponent
 {
-
     private IEnumerable<ParticipantAssessmentDto> _participantAssessments = Enumerable.Empty<ParticipantAssessmentDto>();
     private bool _isLoading = true;
+    private IDictionary<string, string> _users = new Dictionary<string, string>();
 
     // Dictionaries to hold UI state, keyed by the Assessment's Guid
     private readonly ConcurrentDictionary<Guid, bool> _assessmentLoadingStates = new();
@@ -17,17 +17,21 @@ public partial class OutcomeQualityDipSampleAssessmentComponent
 
     [Parameter]
     [EditorRequired]
-    public string ParticipantId { get; set; } = default!;
+    public string ParticipantId { get; set; } = null!;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-
             var query = new GetAssessmentScores.Query()
             {
                 ParticipantId = ParticipantId
             };
+
+            var usersResult = await GetNewMediator().Send(new GetVisibleUserSummaries.Query());
+            _users = usersResult is { Succeeded: true, Data: not null }
+                ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+                : new Dictionary<string, string>();
 
             var assessmentHistoryResult = await GetNewMediator().Send(query);
 
@@ -62,8 +66,6 @@ public partial class OutcomeQualityDipSampleAssessmentComponent
                 {
                     _assessmentsById[assessmentId] = result.Data;
                 }
-                
-                
             }
         }
         finally
@@ -72,4 +74,7 @@ public partial class OutcomeQualityDipSampleAssessmentComponent
         }
 
     }
+
+    private string GetDisplayName(string? userId)
+        => !string.IsNullOrWhiteSpace(userId) && _users.TryGetValue(userId, out var name) ? name : "Unknown";
 }

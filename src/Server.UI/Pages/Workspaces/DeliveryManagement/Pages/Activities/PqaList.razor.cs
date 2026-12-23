@@ -1,9 +1,9 @@
-using Cfo.Cats.Application.Common.Interfaces.Identity;
-using Cfo.Cats.Application.Common.Interfaces.MultiTenant;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Activities.Commands;
 using Cfo.Cats.Application.Features.Activities.DTOs;
 using Cfo.Cats.Application.Features.Activities.Queries;
+using Cfo.Cats.Application.Features.Identity.Queries;
+using Cfo.Cats.Application.Features.Tenants.Queries.GetAll;
 using Cfo.Cats.Domain.Common.Enums;
 using Cfo.Cats.Infrastructure.Constants;
 using Cfo.Cats.Server.UI.Components.Identity;
@@ -14,12 +14,6 @@ namespace Cfo.Cats.Server.UI.Pages.Workspaces.DeliveryManagement.Pages.Activitie
 public partial class PqaList
 {
     [CascadingParameter] private UserProfile UserProfile { get; set; } = null!;
-
-    [Inject]
-    public IUserService UserService { get; set; } = null!;
-
-    [Inject]
-    public ITenantService TenantService { get; set; } = null!;
 
     [Inject]
     public CatsSessionStorage SessionStorage { get; set; } = null!;
@@ -66,12 +60,19 @@ public partial class PqaList
 
     protected override async Task OnInitializedAsync()
     {
-        _users = UserService.Summaries
-            .Where(d => d.TenantId!.StartsWith(UserProfile.TenantId!))
-            .ToDictionary(a => a.Id, e => e.DisplayName);
+        var usersResult = await Service.Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
 
-        _tenants = TenantService.GetVisibleTenants(UserProfile.TenantId!)
-            .ToDictionary(k => k.Id, k => k.Name);
+        var tenantsResult = await Service.Send(new GetAllTenantsQuery
+        {
+            UserProfile = UserProfile
+        });
+
+        _tenants = tenantsResult is { Succeeded: true, Data: not null }
+            ? tenantsResult.Data.ToDictionary(k => k.Id, k => k.Name)
+            : new Dictionary<string, string>();
 
         var cached = await SessionStorage.GetAsync<ActivityPQASessionData>();
 

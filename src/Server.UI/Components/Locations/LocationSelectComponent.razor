@@ -1,12 +1,9 @@
 
-@using Cfo.Cats.Application.Common.Interfaces.Locations
-@using Cfo.Cats.Application.Features.Delius.DTOs
 @using Cfo.Cats.Application.Features.Locations.DTOs
-@using Cfo.Cats.Domain.Common.Enums
-@using DocumentFormat.OpenXml.Office2013.PowerPoint.Roaming
+@using Cfo.Cats.Application.Features.Locations.Queries.GetAll
 @using System.Linq.Expressions
 
-@inject ILocationService LocationService
+@inject IMediator Mediator
 
 <MudSelectExtended 
     T="LocationDto"
@@ -76,9 +73,20 @@
 
     private string GetDisplayName(LocationDto? locationDto) => locationDto?.Name ?? string.Empty;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        var locations = LocationService.GetVisibleLocations(TenantId).OrderBy(l => l.Name);
+        var result = await Mediator.Send(new GetAllLocationsQuery
+        {
+            TenantId = TenantId
+        });
+
+        if (result is { Succeeded: false } || result.Data is null)
+        {
+            _locations = [];
+            return;
+        }
+
+        var locations = result.Data.OrderBy(l => l.Name, StringComparer.CurrentCulture);
         var filtered = (LocationFilter is not null ? locations.Where(LocationFilter) : locations).ToArray();
 
         _locations = ShowAllOption ? [AllLocationsOption, .. filtered] : filtered;

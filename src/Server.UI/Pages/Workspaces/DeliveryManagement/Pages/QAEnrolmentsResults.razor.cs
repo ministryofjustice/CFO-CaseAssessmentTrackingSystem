@@ -1,3 +1,4 @@
+using Cfo.Cats.Application.Features.Identity.Queries;
 using Cfo.Cats.Application.Features.Locations.DTOs;
 using Cfo.Cats.Application.Features.QualityAssurance.DTOs;
 using Cfo.Cats.Application.Features.QualityAssurance.Queries;
@@ -12,21 +13,22 @@ namespace Cfo.Cats.Server.UI.Pages.Workspaces.DeliveryManagement.Pages;
 public partial class QAEnrolmentsResults 
 {
 
-    private bool _includeInternalNotes = false;
+    private bool _includeInternalNotes;
     private int _pageNumber = 1;
-    private LocationDto? _selectedLocation = null;
-    private EnrolmentStatus? _status = null;
+    private LocationDto? _selectedLocation;
+    private EnrolmentStatus? _status;
     private bool _tabular;
-    private readonly HashSet<string> _expandedParticipants = [];
+    private readonly HashSet<string> _expandedParticipants = new();
+    private IDictionary<string, string> _users = new Dictionary<string, string>();
 
     [CascadingParameter]
-    private Task<AuthenticationState> AuthState { get; set; } = default!;
+    private Task<AuthenticationState> AuthState { get; set; } = null!;
 
     [Parameter, EditorRequired]
-    public bool JustMyParticipants { get; set; } = false;
+    public bool JustMyParticipants { get; set; }
 
     protected override IQuery<Result<PaginatedData<QAEnrolmentsResultsSummaryDto>>> CreateQuery() 
-        => new QAEnrolmentsResultsWithPagination.Query()
+        => new QAEnrolmentsResultsWithPagination.Query
         {
             UserProfile = CurrentUser,
             PageSize = 5,
@@ -44,6 +46,11 @@ public partial class QAEnrolmentsResults
         var state = await AuthState;
 
         _includeInternalNotes = (await AuthService.AuthorizeAsync(state.User, SecurityPolicies.Internal)).Succeeded;
+
+        var usersResult = await Service.Send(new GetVisibleUserSummaries.Query());
+        _users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data.ToDictionary(a => a.Id, e => e.DisplayName)
+            : new Dictionary<string, string>();
         
         await LoadDataAsync();
     }
@@ -91,4 +98,7 @@ public partial class QAEnrolmentsResults
     }
 
     private void EditParticipant(string participantId) => Navigation.NavigateTo($"/pages/workspace/participants/{participantId}?from=qa-enrolment-results");
+
+    private string GetDisplayName(string? userId)
+        => !string.IsNullOrWhiteSpace(userId) && _users.TryGetValue(userId, out var name) ? name : "Unknown";
 }

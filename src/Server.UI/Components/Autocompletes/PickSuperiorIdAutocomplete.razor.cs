@@ -1,6 +1,5 @@
-using Cfo.Cats.Application.Common.Interfaces.Identity;
 using Cfo.Cats.Application.Features.Identity.DTOs;
-using MudBlazor;
+using Cfo.Cats.Application.Features.Identity.Queries;
 
 namespace Cfo.Cats.Server.UI.Components.Autocompletes;
 
@@ -10,7 +9,7 @@ public class PickSuperiorIdAutocomplete : MudAutocomplete<string>
     [Parameter] public string? TenantId { get; set; }
     [Parameter] public string? OwnerName { get; set; }
 
-    [Inject] private IUserService UserService { get; set; } = default!;
+    [Inject] private IMediator Mediator { get; set; } = null!;
     public PickSuperiorIdAutocomplete()
     {
         SearchFunc = SearchKeyValues;
@@ -24,12 +23,17 @@ public class PickSuperiorIdAutocomplete : MudAutocomplete<string>
 
     protected override async Task OnParametersSetAsync() => await LoadUserDataAsync();
 
-    private Task LoadUserDataAsync()
+    private Task LoadUserDataAsync() => LoadUserDataCoreAsync();
+
+    private async Task LoadUserDataCoreAsync()
     {
-        _userList =  UserService.DataSource
+        var usersResult = await Mediator.Send(new GetVisibleUsers.Query());
+        var users = usersResult is { Succeeded: true, Data: not null }
+            ? usersResult.Data
+            : [];
+        _userList = users
             .Where(x => TenantId == null || x.TenantId == TenantId)
             .ToList();
-        return Task.CompletedTask;
     }
 
     private Task<IEnumerable<string>> SearchKeyValues(string? value, CancellationToken cancellation)

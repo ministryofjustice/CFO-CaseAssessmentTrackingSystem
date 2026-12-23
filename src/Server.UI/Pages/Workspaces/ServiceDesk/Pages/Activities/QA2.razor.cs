@@ -4,7 +4,6 @@ using Cfo.Cats.Application.Features.Activities.DTOs;
 using Cfo.Cats.Application.Features.Activities.Queries;
 using Cfo.Cats.Domain.Common.Enums;
 using Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Pages.Activities.Components;
-using Microsoft.EntityFrameworkCore;
 using IResult = Cfo.Cats.Application.Common.Interfaces.IResult;
 
 namespace Cfo.Cats.Server.UI.Pages.Workspaces.ServiceDesk.Pages.Activities;
@@ -43,25 +42,21 @@ public partial class QA2
         try
         {
             _loadingQueueItem = true;
-            var uow = GetNewUnitOfWork();
+            var result = await GetNewMediator().Send(
+                new GetActivityQa2EntryById.Query
+                {
+                    Id = queueEntryId,
+                    CurrentUser = UserProfile
+                },
+                ComponentCancellationToken);
 
-            var entry = await uow.DbContext.ActivityQa2Queue
-                .FirstOrDefaultAsync(x => x.Id == queueEntryId, ComponentCancellationToken);
-
-            if (entry is null)
+            if (result is { Succeeded: false } || result.Data is null)
             {
                 Snackbar.Add("Queue item not found.", Severity.Info);
                 return;
             }
 
-            _queueEntry = Mapper.Map<ActivityQueueEntryDto>(entry);
-
-            var createdByDisplayName = await uow.DbContext.Users
-                .Where(u => u.Id == entry.CreatedBy)
-                .Select(u => u.DisplayName)
-                .FirstOrDefaultAsync(ComponentCancellationToken);
-
-            _queueEntry.Qa1CompletedBy = createdByDisplayName;
+            _queueEntry = result.Data;
 
             var activity = await GetNewMediator().Send(
                 new GetActivityById.Query
@@ -77,49 +72,6 @@ public partial class QA2
                 ActivityQueueEntryId = _queueEntry.Id,
                 CurrentUser = UserProfile!
             };
-        }
-        finally
-        {
-            _loadingQueueItem = false;
-        }
-    }
-
-    private async Task GetQueueItem()
-    {
-        try
-        {
-            _loadingQueueItem = true;
-
-            var command = new GrabActivityQa2Entry.Command
-            {
-                CurrentUser = UserProfile!
-            };
-
-            var result = await GetNewMediator().Send(command);
-
-            if (result.Succeeded)
-            {
-                _queueEntry = result.Data!;
-
-                var activity = await GetNewMediator().Send(
-                    new GetActivityById.Query
-                    {
-                        Id = _queueEntry.ActivityId
-                    });
-
-                _activityQaDetailsDto = Mapper.Map<ActivityQaDetailsDto>(activity);
-                _activityQaDetailsDto.ActivityId = activity!.Id;
-
-                Command = new SubmitActivityQa2Response.Command
-                {
-                    ActivityQueueEntryId = _queueEntry.Id,
-                    CurrentUser = UserProfile!
-                };
-            }
-            else
-            {
-                Snackbar.Add(result.ErrorMessage, Severity.Info);
-            }
         }
         finally
         {
