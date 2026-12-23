@@ -117,6 +117,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await JSRuntime.InvokeVoidAsync("removeInlineStyle", ".two-columns");
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("removeInlineStyle", ".two-columns");
+        }
+        catch (Microsoft.JSInterop.JSDisconnectedException)
+        {
+        }
     }
 }

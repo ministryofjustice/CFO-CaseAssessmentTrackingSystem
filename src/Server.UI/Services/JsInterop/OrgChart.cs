@@ -13,7 +13,15 @@ public class OrgChart
 
     public async Task<ValueTask> Create(List<OrgItem> data)
     {
-        var jsmodule = await jsRuntime.InvokeAsync<IJSObjectReference>("import", "/js/orgchart.js");
-        return jsmodule.InvokeVoidAsync("createOrgChart", data);
+        try
+        {
+            var jsmodule = await jsRuntime.InvokeAsync<IJSObjectReference>("import", "/js/orgchart.js");
+            await jsmodule.InvokeVoidAsync("createOrgChart", data);
+            return ValueTask.CompletedTask;
+        }
+        catch (JSDisconnectedException)
+        {
+            return ValueTask.CompletedTask;
+        }
     }
 }

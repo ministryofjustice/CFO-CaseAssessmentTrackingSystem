@@ -54,7 +54,13 @@
             _timer.Elapsed += UpdateTimer;
             _timer.AutoReset = false;
             _timer.Start();
-            await JSRuntime.InvokeVoidAsync("timeOutCall", DotNetObjectReference.Create(this));
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("timeOutCall", DotNetObjectReference.Create(this));
+            }
+            catch (Microsoft.JSInterop.JSDisconnectedException)
+            {
+            }
         }
     }
 

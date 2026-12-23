@@ -205,7 +205,6 @@ public partial class EngagementsByLocation
         finally
         {
             _loading = false;
-            StateHasChanged();
         }
     }
 

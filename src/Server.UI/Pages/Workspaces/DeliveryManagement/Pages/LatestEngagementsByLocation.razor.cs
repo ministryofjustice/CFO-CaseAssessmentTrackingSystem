@@ -214,7 +214,6 @@ public partial class LatestEngagementsByLocation
         finally
         {
             _loading = false;
-            StateHasChanged();
         }
     }
 

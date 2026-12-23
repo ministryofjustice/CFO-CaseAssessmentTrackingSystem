@@ -13,10 +13,18 @@ public class InputClear
 
     public async Task<ValueTask> Clear(string targetId)
     {
-        var jsmodule = await jsRuntime.InvokeAsync<IJSObjectReference>(
-            "import",
-            "/js/clearinput.js"
-        );
-        return jsmodule.InvokeVoidAsync(JsInteropConstants.ClearInput, targetId);
+        try
+        {
+            var jsmodule = await jsRuntime.InvokeAsync<IJSObjectReference>(
+                "import",
+                "/js/clearinput.js"
+            );
+            await jsmodule.InvokeVoidAsync(JsInteropConstants.ClearInput, targetId);
+            return ValueTask.CompletedTask;
+        }
+        catch (JSDisconnectedException)
+        {
+            return ValueTask.CompletedTask;
+        }
     }
 }

@@ -16,6 +16,9 @@
         <PackageReference Include="Aspire.Hosting.Redis" />
         <PackageReference Include="Aspire.Hosting.SqlServer" />
         <PackageReference Include="CommunityToolkit.Aspire.Hosting.SqlDatabaseProjects" />
+        <PackageReference Include="NuGet.Frameworks"
+                      ExcludeAssets="runtime"
+                      PrivateAssets="all" />
     </ItemGroup>
 
     <ItemGroup>

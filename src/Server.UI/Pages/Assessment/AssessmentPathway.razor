@@ -93,7 +93,13 @@
     {
         if (firstRender)
         {
-            await JSRuntime.InvokeVoidAsync("removeInlineStyle", ".two-columns");
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("removeInlineStyle", ".two-columns");
+            }
+            catch (Microsoft.JSInterop.JSDisconnectedException)
+            {
+            }
         }
     }
 
