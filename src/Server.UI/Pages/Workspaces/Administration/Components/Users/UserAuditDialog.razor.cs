@@ -1,4 +1,5 @@
-﻿using Cfo.Cats.Application.Features.Identity.DTOs;
+﻿using Cfo.Cats.Application.Common.Exceptions;
+using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Application.Features.Identity.Queries.PaginationQuery;
 using Cfo.Cats.Application.Features.Identity.Specifications;
 
@@ -6,16 +7,25 @@ namespace Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components.Users;
 
 public partial class UserAuditDialog
 {
+    private const string UnauthorizedAuditMessage = "You are not authorized to view user audit history.";
+
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
     [Parameter, EditorRequired] public string UserName { get; set; } = null!;
 
     private IdentityAuditTrailsWithPagination.Query Query { get; } = new();
     private MudDataGrid<IdentityAuditTrailDto> _table = null!;
     private readonly IdentityAuditTrailDto _currentDto = new();
     private bool _loading;
+    private bool _authorizationFailed;
     private int _defaultPageSize = 15;
 
     private async Task<GridData<IdentityAuditTrailDto>> ServerReload(GridState<IdentityAuditTrailDto> state, CancellationToken cancellationToken)
     {
+        if (_authorizationFailed)
+        {
+            return new GridData<IdentityAuditTrailDto> { TotalItems = 0, Items = [] };
+        }
+
         try
         {
             _loading = true;
@@ -34,6 +44,13 @@ public partial class UserAuditDialog
             }
             Snackbar.Add(result.ErrorMessage, Severity.Error);
             return new GridData<IdentityAuditTrailDto>() { TotalItems = 0, Items = [] };
+        }
+        catch (Exception ex) when (ex is ForbiddenException or UnauthorizedAccessException)
+        {
+            _authorizationFailed = true;
+            Snackbar.Add(UnauthorizedAuditMessage, Severity.Error);
+            MudDialog.Cancel();
+            return new GridData<IdentityAuditTrailDto> { TotalItems = 0, Items = [] };
         }
         finally
         {

@@ -77,7 +77,7 @@
                     }
                 </MudTd>
                 <MudTd DataLabel="@ConstantString.Actions">
-                    @if (_canEdit || _canArchive || _canManageRoles || _canResetPassword || _canToggleActiveStatus || _canManagePermissions || _canUnlock)
+                    @if (_canEdit || _canArchive || _canManageRoles || _canResetPassword || _canToggleActiveStatus || _canManagePermissions || _canUnlock || _canViewUserAudit)
                     {
                         <MudMenu Icon="@Icons.Material.Filled.Edit" 
                                  Variant="Variant.Filled" Size="Size.Small"
@@ -86,7 +86,10 @@
                                  IconColor="Color.Info" 
                                  AnchorOrigin="Origin.CenterLeft">
 
-                            <MudMenuItem OnClick="@(() => ShowIdentityAuditDialog(context, "History"))">Audit</MudMenuItem>
+                            @if (_canViewUserAudit)
+                            {
+                                <MudMenuItem OnClick="@(() => ShowIdentityAuditDialog(context, "History"))">Audit</MudMenuItem>
+                            }
                             
                             <MudMenuItem OnClick="@(() => OnEdit(context))" Disabled="@(_canEdit is false)">@L["Edit"]</MudMenuItem>
                             <MudMenuItem OnClick="@(() => OnMarkAsInReview(context))" Disabled="@(_canToggleActiveStatus is false || _canMarkUserInReview is false)">@L["Mark as In-Review"]</MudMenuItem>
