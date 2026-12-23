@@ -1,25 +1,37 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
-  name: rabbitmq-deployment
+  name: rabbitmq
   labels:
     app: rabbitmq
 spec:
   replicas: 1
+  serviceName: rabbitmq-service
   selector:
     matchLabels:
       app: rabbitmq
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: {{ .Values.rabbitmq.storage.className | quote }}
+        resources:
+          requests:
+            storage: {{ .Values.rabbitmq.storage.size | quote }}
   template:
     metadata:
       labels:
         app: rabbitmq
     spec:
+      terminationGracePeriodSeconds: 60
       securityContext:
         seccompProfile:
           type: RuntimeDefault
         runAsUser: 1001
         runAsGroup: 1001
         runAsNonRoot: true
+        fsGroup: 1001
       serviceAccountName: {{ .Values.serviceAccountName }}
       containers:
         - name: rabbitmq
@@ -62,13 +74,16 @@ spec:
                 secretKeyRef:
                   name: config
                   key: RABBIT_PASS
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/rabbitmq
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 512Mi
             limits:
               cpu: 500m
-              memory: 512Mi
+              memory: 1Gi
 ---
 apiVersion: v1
 kind: Service
