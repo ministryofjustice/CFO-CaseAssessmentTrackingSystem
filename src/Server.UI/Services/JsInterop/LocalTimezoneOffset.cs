@@ -13,10 +13,17 @@ public class LocalTimezoneOffset
 
     public async ValueTask<int> Hours()
     {
-        var jsmodule = await jsRuntime.InvokeAsync<IJSObjectReference>(
-            "import",
-            "/js/timezoneoffset.js"
-        );
-        return await jsmodule.InvokeAsync<int>(JsInteropConstants.GetTimezoneOffset);
+        try
+        {
+            var jsmodule = await jsRuntime.InvokeAsync<IJSObjectReference>(
+                "import",
+                "/js/timezoneoffset.js"
+            );
+            return await jsmodule.InvokeAsync<int>(JsInteropConstants.GetTimezoneOffset);
+        }
+        catch (JSDisconnectedException ex)
+        {
+            throw new InvalidOperationException("The browser disconnected before the local timezone offset could be read.", ex);
+        }
     }
 }

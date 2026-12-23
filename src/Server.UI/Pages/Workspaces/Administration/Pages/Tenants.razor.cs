@@ -18,11 +18,7 @@ public partial class Tenants
 
     protected override async Task OnInitializedAsync() => await LoadData();
 
-    private void OnSelectedTenantChanged(TenantDto? tenant)
-    {
-        SelectedTenant = tenant;
-        StateHasChanged();
-    }
+    private void OnSelectedTenantChanged(TenantDto? tenant) => SelectedTenant = tenant;
 
     private IEnumerable<TenantDto> GetRootNodes()
     {

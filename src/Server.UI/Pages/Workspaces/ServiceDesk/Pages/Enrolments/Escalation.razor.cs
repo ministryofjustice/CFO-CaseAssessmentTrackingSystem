@@ -58,7 +58,6 @@ public partial class Escalation
                 await SetLatestParticipantAssessment(_queueEntry.ParticipantId);
             }
 
-            StateHasChanged();
         }
     }
 

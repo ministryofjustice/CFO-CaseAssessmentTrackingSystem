@@ -8,7 +8,7 @@
 # Each app is published into its own directory so their appsettings.json files do not
 # collide. The Worker, Consumers, Seeder and Migrator run this same image with a command override
 # (see helm_deploy/cats: worker.containerCommand and the migrator/seeder hook Jobs).
-FROM mcr.microsoft.com/dotnet/sdk:10.0.401@sha256:e70cdb7f80b0348f5cb85f19a8f670fca061f033d57eed12fa003d58b0e06317 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831 AS build
 WORKDIR /src
 
 # Copy solution-level config required to restore and build
@@ -45,19 +45,18 @@ RUN dotnet publish src/Cats.Consumers/Cats.Consumers.csproj --configuration Rele
 RUN dotnet publish src/DatabaseSeeding/DatabaseSeeding.csproj --configuration Release --output /app/seeder
 RUN dotnet publish src/Database/CatsDb/CatsDb.sqlproj --configuration Release --output /app/migrator
 
-# Schema-deploy tool: a .NET 10 file-based app (scripts/migrate-database.cs, no .csproj).
+# Schema-deploy tool: a .NET 11 file-based app (scripts/migrate-database.cs, no .csproj).
 # publish restores its inline `#:package` (DacFx) on its own; the file sets PublishAot=false so
 # it stays a normal framework-dependent app that runs on the aspnet runtime like the others.
 RUN dotnet publish scripts/migrate-database.cs --configuration Release --output /app/migrator
 
 # Trust the Amazon RDS eu-west-2 root CAs for TLS to the RDS SQL Server (fetched at build).
-# This must run in the SDK stage: the chiseled final image has no shell or package manager
-# (no /bin/sh, no update-ca-certificates), so the trust store is built here and copied in.
+# The chiseled runtime has no shell or update-ca-certificates, so build the trust store here.
 ADD https://truststore.pki.rds.amazonaws.com/eu-west-2/eu-west-2-bundle.pem /usr/local/share/ca-certificates/rds-eu-west-2-bundle.crt
 RUN update-ca-certificates
 
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.12-noble-chiseled-extra@sha256:00e0ad6a7ef8c0c1391b87f05c7ac757a15740455688f2bfcd146a3f4b987efd AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.1-resolute-chiseled-extra@sha256:62902a8f21a98ade71a906ba685357939da9c385528ca7b36a3708f04e676e7f AS final
 WORKDIR /app
 
 COPY --from=build /app/ui ./ui
@@ -66,7 +65,7 @@ COPY --from=build /app/consumers ./consumers
 COPY --from=build /app/seeder ./seeder
 COPY --from=build /app/migrator ./migrator
 
-# Bring across the updated CA trust store built in the SDK stage above.
+# Bring across the CA trust store built in the SDK stage above.
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 
 # Run as the image's non-root user (Cloud Platform requires non-root).

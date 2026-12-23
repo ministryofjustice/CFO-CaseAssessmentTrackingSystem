@@ -53,5 +53,14 @@ public partial class CaseAssessment
         }
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender) => await JSRuntime.InvokeVoidAsync("removeInlineStyle", ".two-columns");
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("removeInlineStyle", ".two-columns");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
 }

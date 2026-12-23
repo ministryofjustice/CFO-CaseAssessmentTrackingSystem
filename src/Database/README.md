@@ -1,6 +1,6 @@
 # CATS Database Repository
 
-This repository contains the database definition, deployment tooling, and supporting utilities for the **CATS database** using a modern **.NET SQL Project (DbProj, .NET 10)** approach.
+This repository contains the database definition, deployment tooling, and supporting utilities for the **CATS database** using a modern **.NET SQL Project (DbProj, .NET 11)** approach.
 
 ---
 
@@ -59,7 +59,7 @@ dotnet build src/Database/CatsDb/CatsDb.sqlproj
 
 ### Deploy
 
-At release time the **migrate-database** app (`scripts/migrate-database.cs`, a .NET 10
+At release time the **migrate-database** app (`scripts/migrate-database.cs`, a .NET 11
 file-based app) publishes the DACPAC to the target database using **DacFx**
 (`DacServices.Deploy` — the same engine `sqlpackage` wraps). It runs automatically as a
 pre-install/pre-upgrade Helm hook Job from the shared `hmpps-cfo-cats` image (see
@@ -173,6 +173,6 @@ dotnet run --project DatabaseSeeding
 
 ## 🛠️ Requirements
 
-- .NET 10 SDK
+- .NET 11 SDK
 - SQL Server access
 
