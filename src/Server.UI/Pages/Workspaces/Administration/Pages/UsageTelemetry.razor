@@ -2,6 +2,7 @@
 
 @attribute [Authorize(Policy = SecurityPolicies.ServiceDeskManagement)]
 
+@using System.Globalization
 @using Cfo.Cats.Application.Features.Telemetry.DTOs
 @using Cfo.Cats.Application.Features.Telemetry.Specifications
 @using Cfo.Cats.Server.UI.Pages.Workspaces.Administration.Components
@@ -72,7 +73,7 @@
             </HeaderContent>
             <RowTemplate>
                 <MudTd DataLabel="When">
-                    <ToLocal DateTime="@context.OccurredOn.ToLocalTime()" Format="dd/mm/yyyy HH:MM:ss" />
+                    @context.OccurredOn.ToUkTime().ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.CurrentCulture)
                 </MudTd>
                 <MudTd DataLabel="Area">@context.Area</MudTd>
                 <MudTd DataLabel="Activity">@context.Activity</MudTd>

@@ -47,13 +47,16 @@ public class DocumentExportIdentityAuditTrailsIntegrationEventConsumer(
                 auditTrails = auditTrails.Where(auditTrail => auditTrail.UserName == request.UserName);
             }
 
+            var todayStart = DateExtensions.StartOfUkDayUtc();
+            var tomorrowStart = DateExtensions.StartOfUkDayUtc(-1);
+
             if (request.ListView == IdentityAuditTrailListView.CreatedToday)
             {
-                auditTrails = auditTrails.Where(auditTrail => auditTrail.DateTime.Date == DateTime.Now.Date);
+                auditTrails = auditTrails.Where(auditTrail => auditTrail.DateTime >= todayStart && auditTrail.DateTime < tomorrowStart);
             }
             else if (request.ListView == IdentityAuditTrailListView.Last30days)
             {
-                auditTrails = auditTrails.Where(auditTrail => auditTrail.DateTime >= DateTime.Now.ToUniversalTime().Date.AddDays(-30));
+                auditTrails = auditTrails.Where(auditTrail => auditTrail.DateTime >= DateExtensions.StartOfUkDayUtc(30));
             }
 
             var results = await auditTrails
@@ -62,7 +65,7 @@ public class DocumentExportIdentityAuditTrailsIntegrationEventConsumer(
 
             var dataToColumnMapper = new Dictionary<string, Func<IdentityAuditTrail, object?>>
             {
-                { "Date Time", auditTrail => auditTrail.DateTime },
+                { "Date Time", auditTrail => auditTrail.DateTime.ToUkTime() },
                 { "Action Type", auditTrail => auditTrail.ActionType.Humanize() },
                 { "User Name", auditTrail => auditTrail.UserName },
                 { "Performed By", auditTrail => auditTrail.PerformedBy },

@@ -4,19 +4,9 @@ public class SystemAuditTrailAdvancedSpecification : Specification<AuditTrail>
 {
     public SystemAuditTrailAdvancedSpecification(SystemAuditTrailAdvancedFilter filter)
     {
-        var today = DateTime.Now.ToUniversalTime().Date;
-        var start = Convert.ToDateTime(
-            today.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture) + " 00:00:00",
-            CultureInfo.CurrentCulture
-        );
-        var end = Convert.ToDateTime(
-            today.ToString("yyyy-MM-dd", CultureInfo.CurrentCulture) + " 23:59:59",
-            CultureInfo.CurrentCulture
-        );
-        var last30day = Convert.ToDateTime(
-            today.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.CurrentCulture) + " 00:00:00",
-            CultureInfo.CurrentCulture
-        );
+        var todayStart = DateExtensions.StartOfUkDayUtc();
+        var tomorrowStart = DateExtensions.StartOfUkDayUtc(-1);
+        var last30day = DateExtensions.StartOfUkDayUtc(30);
 
         Query
             .Where(p => p.PrimaryKey == filter.PrimaryKey, filter.PrimaryKey is not null)
@@ -26,7 +16,7 @@ public class SystemAuditTrailAdvancedSpecification : Specification<AuditTrail>
                 filter is { ListView: SystemAuditTrailListView.My, CurrentUser: not null }
             )
             .Where(
-                p => p.DateTime.Date == DateTime.Now.Date,
+                p => p.DateTime >= todayStart && p.DateTime < tomorrowStart,
                 filter.ListView == SystemAuditTrailListView.CreatedToday
             )
             .Where(p => p.DateTime >= last30day, filter.ListView == SystemAuditTrailListView.Last30days)

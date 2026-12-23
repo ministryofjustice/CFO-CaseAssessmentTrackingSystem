@@ -1,4 +1,5 @@
-﻿@using Cfo.Cats.Application.Features.AuditTrails.DTOs
+﻿@using System.Globalization
+@using Cfo.Cats.Application.Features.AuditTrails.DTOs
 @using Cfo.Cats.Application.Features.AuditTrails.Specifications.DocumentAuditTrail;
 
 @inject IMediator Mediator
@@ -68,7 +69,7 @@
         <PropertyColumn Property="x => x.RequestType" Title="Event" />
         <PropertyColumn Property="x => x.OccurredOn" Title="Occurred On">
             <CellTemplate>
-                <ToLocal DateTime="@context.Item.OccurredOn.ToLocalTime()" Format="dd/mm/yyyy HH:MM:ss"></ToLocal>
+                @context.Item.OccurredOn.ToUkTime().ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.CurrentCulture)
             </CellTemplate>
         </PropertyColumn>
         <PropertyColumn Property="x => x.UserId" Title="User">
