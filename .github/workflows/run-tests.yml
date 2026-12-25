@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    name: Run dotnet cake tests
+    name: Build and test .NET solution
     runs-on: ubuntu-latest
 
     permissions:
@@ -28,5 +28,11 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Cake Script
-        run: dotnet cake.cs --Target Test
+      - name: Restore
+        run: dotnet restore cats.slnx
+
+      - name: Build
+        run: dotnet build cats.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test cats.slnx --configuration Release --no-build --no-restore

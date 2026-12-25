@@ -319,10 +319,6 @@ paket-files/
 __pycache__/
 *.pyc
 
-# Cake - Uncomment if you are using it
-# tools/**
-# !tools/packages.config
-
 # Tabs Studio
 *.tss
 
@@ -464,7 +460,7 @@ $RECYCLE.BIN/
 # Ignore logs folders
 Database/logs/
 
-# Ignore cake addins
+# Ignore local tools
 tools/
 
 # Ignore user uploaded files (Documents Service)

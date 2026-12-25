@@ -15,7 +15,7 @@
 
 - [Usage](#usage)
   - [Running the application locally](#running-the-application-locally)
-  - [Build automation with Cake](#build-automation-with-cake)
+  - [Build, test and publish](#build-test-and-publish)
 
 ## About this project
 
@@ -55,41 +55,23 @@ The recommended way to run and debug the application is using .NET Aspire.
 
 On startup, Aspire automatically applies the [CatsDb SQL Project](src/Database/CatsDb/) schema to the local SQL Server container before starting the application. The [Database Seeding](src/DatabaseSeeding/) project seeds any required reference data.
 
-### Build automation with Cake
+### Build, test and publish
 
-This repository includes a file-based Cake script at `cake.cs`. Run it from the repository root with:
-
-```bash
-dotnet cake.cs
-```
-
-By default this runs the `Publish` target with the `Release` configuration. The full target chain is:
-
-`Clean -> Restore -> Build -> Test -> Publish`
-
-You can run a specific target or change the configuration by passing arguments to the script:
+From the repository root:
 
 ```bash
-# Build without publishing
-dotnet cake.cs --target=Build
-
-# Run tests
-dotnet cake.cs --target=Test
-
-# Publish using Debug configuration
-dotnet cake.cs --target=Publish --configuration=Debug
+dotnet restore cats.slnx
+dotnet build cats.slnx --configuration Release --no-restore
+dotnet test cats.slnx --configuration Release --no-build --no-restore
 ```
 
-Available targets:
+To publish the applications and database migrator into separate directories:
 
-- `Clean`
-- `Restore`
-- `Build`
-- `Test`
-- `Publish`
-
-The `Publish` target writes output to:
-
-- `artifacts/Server.UI`
-- `artifacts/DatabaseSeeding`
-- `artifacts/CatsDb.dacpac`
+```bash
+dotnet publish src/Server.UI/Server.UI.csproj --configuration Release --output artifacts/ui
+dotnet publish src/Worker/Worker.csproj --configuration Release --output artifacts/worker
+dotnet publish src/Cats.Consumers/Cats.Consumers.csproj --configuration Release --output artifacts/consumers
+dotnet publish src/DatabaseSeeding/DatabaseSeeding.csproj --configuration Release --output artifacts/seeder
+dotnet publish src/Database/CatsDb/CatsDb.sqlproj --configuration Release --output artifacts/migrator
+dotnet publish scripts/migrate-database.cs --configuration Release --output artifacts/migrator
+```

@@ -2,28 +2,14 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Cake Clean",
+      "label": ".NET Clean",
       "type": "process",
       "command": "dotnet",
       "args": [
-        "cake.cs",
-        "--target",
-        "clean"
-      ],
-      "problemMatcher": "$msCompile",
-      "group": {
-        "kind": "build",
-        "isDefault": false
-      }
-    },
-        {
-      "label": "Cake Test",
-      "type": "process",
-      "command": "dotnet",
-      "args": [
-        "cake.cs",
-        "--target",
-        "Test"
+        "clean",
+        "cats.slnx",
+        "--configuration",
+        "Release"
       ],
       "problemMatcher": "$msCompile",
       "group": {
@@ -32,13 +18,14 @@
       }
     },
     {
-      "label": "Cake Publish",
+      "label": ".NET Test",
       "type": "process",
       "command": "dotnet",
       "args": [
-        "cake.cs",
-        "--target",
-        "publish"
+        "test",
+        "cats.slnx",
+        "--configuration",
+        "Release"
       ],
       "problemMatcher": "$msCompile",
       "group": {

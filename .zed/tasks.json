@@ -9,30 +9,23 @@
     ]
   },
   {
-    "label": "Cake Clean",
+    "label": ".NET Clean",
     "command": "dotnet",
     "args": [
-      "cake.cs",
-      "--target",
-      "clean"
+      "clean",
+      "cats.slnx",
+      "--configuration",
+      "Release"
     ]
   },
   {
-    "label": "Cake Test",
+    "label": ".NET Test",
     "command": "dotnet",
     "args": [
-      "cake.cs",
-      "--target",
-      "Test"
-    ]
-  },
-  {
-    "label": "Cake Publish",
-    "command": "dotnet",
-    "args": [
-      "cake.cs",
-      "--target",
-      "publish"
+      "test",
+      "cats.slnx",
+      "--configuration",
+      "Release"
     ]
   },
   {
