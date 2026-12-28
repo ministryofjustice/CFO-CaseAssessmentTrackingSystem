@@ -252,7 +252,7 @@ consumers:
       NO_PROXY: "NO_PROXY"
 
 rabbitmq:
-  image: "rabbitmq:4.4-management-alpine@sha256:4841f6384ef8313c3594cd3f2e9f40c10805f8a61c45f08a9a5d9ddea8199267"
+  image: "rabbitmq:4.4-management-alpine@sha256:6d46b6db6905068152b2930d3301ec7a8ab5ed4b287e2c8f57f23c86a338cd5a"
   # Persists /var/lib/rabbitmq so queues and messages survive pod restarts and deployments.
   storage:
     className: gp3
