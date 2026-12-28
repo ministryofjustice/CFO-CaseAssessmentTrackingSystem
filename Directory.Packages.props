@@ -79,7 +79,7 @@
     <PackageVersion Include="Quartz.Extensions.Hosting" Version="4.10.0" />
     <PackageVersion Include="Rebus" Version="8.11.0" />
     <PackageVersion Include="Rebus.Microsoft.Extensions.Logging" Version="5.2.0" />
-    <PackageVersion Include="Rebus.RabbitMq" Version="10.1.2" />
+    <PackageVersion Include="Rebus.RabbitMq" Version="11.0.0" />
     <PackageVersion Include="Rebus.ServiceProvider" Version="10.8.0" />
     <PackageVersion Include="Scrutor" Version="7.0.0" />
     <PackageVersion Include="Sentry" Version="6.13.0" />
