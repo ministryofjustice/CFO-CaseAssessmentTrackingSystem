@@ -32,6 +32,7 @@ spec:
         runAsGroup: 1001
         runAsNonRoot: true
         fsGroup: 1001
+        fsGroupChangePolicy: OnRootMismatch
       serviceAccountName: {{ .Values.serviceAccountName }}
       containers:
         - name: rabbitmq
