@@ -22,12 +22,6 @@ public static class AddObjective
         [Description("The participant's first day on the initiative")]
         public DateTime? InitiativeStartDate { get; set; }
 
-        public class Mapping : Profile
-        {
-            public Mapping() =>
-                CreateMap<Command, Objective>(MemberList.None)
-                    .ConstructUsing(dto => Objective.Create(dto.Description!, dto.PathwayPlanId, false));
-        }
     }
 
     public class Handler(IUnitOfWork unitOfWork, IMapper mapper) : ICommandHandler<Command, Result>

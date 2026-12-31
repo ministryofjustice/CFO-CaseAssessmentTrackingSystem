@@ -16,24 +16,6 @@ public class AddOrUpdatePersonalDetail
         public ParticipantPersonalDetailDto PersonalDetails { get; set; } = new();
     }
 
-    private class Mapping : Profile
-    {
-        public Mapping()
-        {
-            CreateMap<Command, PersonalDetail>(MemberList.None)
-                .ConstructUsing(command => PersonalDetail.CreateFrom(
-                    command.PersonalDetails.PreferredNames,
-                    command.PersonalDetails.PreferredPronouns,
-                    command.PersonalDetails.PreferredTitle,
-                    command.PersonalDetails.NINo,
-                    command.PersonalDetails.AdditionalNotes)
-                )
-                .AfterMap((_, destination) => destination.ClearDomainEvents());
-
-            CreateMap<PersonalDetail, ParticipantPersonalDetailDto>(MemberList.None);
-        }
-    }
-
     public class Handler(IUnitOfWork unitOfWork, IMapper mapper) : ICommandHandler<Command, Result>
     {
         public async Task<Result> Handle(Command request, CancellationToken cancellationToken)

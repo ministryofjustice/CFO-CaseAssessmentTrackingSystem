@@ -21,13 +21,13 @@ public static class GetInductionsByParticipantId
             var hubs = await unitOfWork.DbContext.HubInductions
                 .AsNoTracking()
                 .Where(h => h.ParticipantId == request.ParticipantId)
-                .ProjectTo<HubInductionDto>(mapper.ConfigurationProvider)
+                .ProjectToType<HubInductionDto>(mapper.Config)
                 .ToArrayAsync(cancellationToken);
 
             var wings = await unitOfWork.DbContext.WingInductions
                 .AsNoTracking()
                 .Where(h => h.ParticipantId == request.ParticipantId)
-                .ProjectTo<WingInductionDto>(mapper.ConfigurationProvider)
+                .ProjectToType<WingInductionDto>(mapper.Config)
                 .ToArrayAsync(cancellationToken);
 
             var model = new InductionsDto(hubs, wings);

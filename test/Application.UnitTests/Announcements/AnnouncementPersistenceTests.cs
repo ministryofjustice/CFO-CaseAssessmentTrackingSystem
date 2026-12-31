@@ -1,7 +1,8 @@
-using AutoMapper;
 using Cfo.Cats.Application.Features.Announcements.DTOs;
 using Cfo.Cats.Domain.Announcements;
 using Cfo.Cats.Infrastructure.Persistence;
+using Mapster;
+using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 using Shouldly;
@@ -54,8 +55,9 @@ public class AnnouncementPersistenceTests
     [Test]
     public void RevisionsMapToReadModelsIncludingLinksAndApproval()
     {
-        var config = new MapperConfiguration(c => c.AddMaps(typeof(AnnouncementDto).Assembly));
-        var mapper = config.CreateMapper();
+        var config = new TypeAdapterConfig();
+        config.Scan(typeof(AnnouncementDto).Assembly);
+        var mapper = new Mapper(config);
         var announcement = Announcement.Create("Release Note",
             AnnouncementAudience.InternalStaff, "Release", [new AnnouncementLink("https://example.com", "Notes")], "creator");
         announcement.AutoApprove(announcement.Version, "creator", true);
@@ -74,10 +76,11 @@ public class AnnouncementPersistenceTests
     [TestCase("CFO Communications", true)]
     public void AuthorOverridesAreHighlightedWithoutReplacingTheRealAccount(string postedBy, bool overridden)
     {
-        var config = new MapperConfiguration(c => c.AddMaps(typeof(AnnouncementDto).Assembly));
+        var config = new TypeAdapterConfig();
+        config.Scan(typeof(AnnouncementDto).Assembly);
         var announcement = Announcement.Create("General",
             AnnouncementAudience.AllStaff, "Text", [], "actual-account-id", "Custom title", postedBy, "Actual Poster");
-        var dto = config.CreateMapper().Map<AnnouncementRevisionDto>(announcement.PendingRevision);
+        var dto = new Mapper(config).Map<AnnouncementRevisionDto>(announcement.PendingRevision);
         dto.Title.ShouldBe("Custom title");
         dto.TypeName.ShouldBe("General");
         dto.PostedBy.ShouldBe(postedBy);

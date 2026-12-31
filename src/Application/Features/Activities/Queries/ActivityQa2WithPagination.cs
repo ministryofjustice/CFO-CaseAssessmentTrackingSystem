@@ -40,7 +40,7 @@ public static class ActivityQa2WithPagination
                     request.Specification,
                     request.PageNumber,
                     request.PageSize,
-                    mapper.ConfigurationProvider,
+                    mapper.Config,
                     cancellationToken);
 
             var activityIds = data.Items

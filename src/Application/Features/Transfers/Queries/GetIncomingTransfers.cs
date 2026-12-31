@@ -32,7 +32,7 @@ public static class GetIncomingTransfers
                     .Where(q => locations.Contains(q.ToLocation.Id))
                     .Where(q => q.Completed == false) // Specification?
                     .Include(q => q.Participant)
-                    .ProjectTo<IncomingTransferDto>(mapper.ConfigurationProvider) // ProjectToPaginatedDataAsync
+                    .ProjectToType<IncomingTransferDto>(mapper.Config) // ProjectToPaginatedDataAsync
                     .ToListAsync(cancellationToken);
             }
 

@@ -42,7 +42,7 @@ public static class GetAnnouncements
                     Id = a.Id,
                     Version = a.Version,
                     CreatorId = a.CreatorId,
-                    Published = mapper.Map<AnnouncementRevisionDto>(a.PublishedRevision)
+                    Published = a.PublishedRevision == null ? null : mapper.Map<AnnouncementRevisionDto>(a.PublishedRevision)
                 }).ToArray());
         }
     }

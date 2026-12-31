@@ -18,7 +18,7 @@ public static class GetPersonalDetails
             await unitOfWork.DbContext.Participants
                 .Where(p => p.Id == request.ParticipantId)
                 .Select(p => p.PersonalDetail)
-                .ProjectTo<ParticipantPersonalDetailDto>(mapper.ConfigurationProvider)
+                .ProjectToType<ParticipantPersonalDetailDto>(mapper.Config)
                 .SingleOrDefaultAsync(cancellationToken);
     }
 }

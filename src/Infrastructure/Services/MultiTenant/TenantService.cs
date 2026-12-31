@@ -1,13 +1,12 @@
-﻿using AutoMapper;
-using AutoMapper.QueryableExtensions;
-using Cfo.Cats.Application.Common.Interfaces.MultiTenant;
+﻿using Cfo.Cats.Application.Common.Interfaces.MultiTenant;
 using Cfo.Cats.Application.Features.Locations.DTOs;
 using Cfo.Cats.Application.Features.Tenants.DTOs;
 using Cfo.Cats.Infrastructure.Services.Locations;
+using Mapster;
 
 namespace Cfo.Cats.Infrastructure.Services.MultiTenant;
 
-public class TenantService(IServiceScopeFactory scopeFactory, IMapper mapper, ILogger<TenantService> logger) 
+public class TenantService(IServiceScopeFactory scopeFactory, TypeAdapterConfig mappingConfig, ILogger<TenantService> logger) 
     : ITenantService
 {
     public IReadOnlyList<TenantDto> DataSource 
@@ -22,7 +21,7 @@ public class TenantService(IServiceScopeFactory scopeFactory, IMapper mapper, IL
             var data = unitOfWork.DbContext
                 .Tenants
                 .OrderBy(e => e.Name)
-                .ProjectTo<TenantDto>(mapper.ConfigurationProvider)
+                .ProjectToType<TenantDto>(mappingConfig)
                 .ToList();
 
             return data.AsReadOnly();
@@ -46,7 +45,7 @@ public class TenantService(IServiceScopeFactory scopeFactory, IMapper mapper, IL
             .Tenants
             .Where(l => l.Id.StartsWith(tenantId))
             .OrderBy(e => e.Name)
-            .ProjectTo<TenantDto>(mapper.ConfigurationProvider)
+            .ProjectToType<TenantDto>(mappingConfig)
             .ToList();
 
         return data.AsReadOnly();

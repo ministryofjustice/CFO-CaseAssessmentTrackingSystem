@@ -37,7 +37,7 @@ public static class GetEnrolmentQaNotes
                                     .AsNoTracking()
                                     .Where(c => c.ParticipantId == participantId)
                                     .SelectMany(c => c.Notes.Where(n => n.IsExternal || includeInternalNotes))
-                                    .ProjectTo<EnrolmentQaNoteDto>(mapper.ConfigurationProvider);
+                                    .ProjectToType<EnrolmentQaNoteDto>(mapper.Config);
 
             var results = await query1.ToArrayAsync()!;
             return results;
@@ -49,7 +49,7 @@ public static class GetEnrolmentQaNotes
                                     .AsNoTracking()
                                     .Where(c => c.ParticipantId == participantId)
                                     .SelectMany(c => c.Notes)
-                                    .ProjectTo<EnrolmentQaNoteDto>(mapper.ConfigurationProvider);
+                                    .ProjectToType<EnrolmentQaNoteDto>(mapper.Config);
 
             var results = await query1.ToArrayAsync()!;
             return results;
@@ -61,7 +61,7 @@ public static class GetEnrolmentQaNotes
                                     .AsNoTracking()
                                     .Where(c => c.ParticipantId == participantId)
                                     .SelectMany(c => c.Notes.Where(n => n.IsExternal || includeInternalNotes))
-                                    .ProjectTo<EnrolmentQaNoteDto>(mapper.ConfigurationProvider);
+                                    .ProjectToType<EnrolmentQaNoteDto>(mapper.Config);
 
             var results = await query1.ToArrayAsync()!;
             return results;
@@ -73,7 +73,7 @@ public static class GetEnrolmentQaNotes
                                     .AsNoTracking()
                                     .Where(c => c.ParticipantId == participantId)
                                     .SelectMany(c => c.Notes.Where(n => n.IsExternal || includeInternalNotes))
-                                    .ProjectTo<EnrolmentQaNoteDto>(mapper.ConfigurationProvider);
+                                    .ProjectToType<EnrolmentQaNoteDto>(mapper.Config);
 
             var results = await query1.ToArrayAsync()!;
             return results;

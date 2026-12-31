@@ -29,8 +29,4 @@ public class ApplicationUserSummaryDto
         public int GetHashCode(ApplicationUserSummaryDto? obj) => obj?.Id.GetHashCode() ?? 0;
     }
 
-    private class Mapping : Profile
-    {
-        public Mapping() => CreateMap<ApplicationUser, ApplicationUserSummaryDto>(MemberList.None);
-    }
 }

@@ -99,49 +99,6 @@ public class ParticipantSummaryDto
     /// </summary>
     public RiskDueReason RiskDueReason { get; init; } = RiskDueReason.NewEntry;
 
-    private class Mapping : Profile
-    {
-        public Mapping()
-        {
-            CreateMap<Participant, ParticipantSummaryDto>(MemberList.None)
-                .ForMember(target => target.Id, options => options.MapFrom(source => source.Id))
-                .ForMember(target => target.DateOfFirstConsent,
-                    options => options.MapFrom(source => source.DateOfFirstConsent))
-                .ForMember(target => target.Location, options => options.MapFrom(source => source.CurrentLocation.Name))
-                .ForMember(target => target.LocationType, options => options.MapFrom(source => source.CurrentLocation.LocationType))
-#pragma warning disable CS8602 // Dereference of a possibly null reference.
-                .ForMember(target => target.EnrolmentLocation, options => options.MapFrom(source => source.EnrolmentLocation.Name))
-#pragma warning restore CS8602 // Dereference of a possibly null reference.
-                .ForMember(target => target.OwnerName, options => options.MapFrom(source => source.Owner!.DisplayName))
-                .ForMember(target => target.OwnerId, options => options.MapFrom(source => source.OwnerId))
-                .ForMember(target => target.TenantName, options => options.MapFrom(source => source.Owner!.TenantName))
-                .ForMember(target => target.OwnerTenantId, options => options.MapFrom(source => source.Owner!.TenantId))
-                .ForMember(target => target.ParticipantName, options => options.MapFrom(source => source.FirstName + ' ' + source.LastName))
-                .ForMember(dest => dest.RiskDue, opt => opt.MapFrom(src => src.RiskDue))
-                .ForMember(dest => dest.RiskDueInDays, opt => opt.MapFrom(src => src.RiskDueInDays()))
-                .ForMember(dest => dest.Nationality, opt => opt.MapFrom(src => src.Nationality))
-                .ForMember(dest => dest.EnrolmentLocationJustification, opt => opt.MapFrom(src => src.EnrolmentLocationJustification))
-                .ForMember(dest => dest.AssessmentJustification, opt => opt.MapFrom(src => src.AssessmentJustification))
-                .ForMember(dest => dest.LastSync, options => options.MapFrom(src => src.LastSyncDate ?? src.Created))
-                .ForMember(dest => dest.BioDue, opt => opt.MapFrom(src => src.BioDue))
-                .ForMember(dest => dest.BioDueInDays, opt => opt.MapFrom(src => src.BioDueInDays()))
-                .ForMember(dest => dest.IsActive, opt => opt.MapFrom(src => src.IsActive()))
-                .ForMember(dest => dest.DeactivatedInFeed, opt => opt.MapFrom(src => src.DeactivatedInFeed));
-
-            CreateMap<ParticipantAssessment, AssessmentSummaryDto>()
-                .ForMember(target => target.AssessmentId, options => options.MapFrom(source => source.Id))
-                .ForMember(target => target.AssessmentDate, options => options.MapFrom(source => source.Created))
-                .ForMember(target => target.AssessmentCreator, options => options.MapFrom(source => source.CreatedBy))
-                .ForMember(target => target.AssessmentScored, options => options.MapFrom(source => source.Scores.All(s => s.Score >= 0)))
-                .ForMember(target => target.Completed, options => options.MapFrom(source => source.Completed));
-
-            CreateMap<Domain.Entities.Bios.ParticipantBio, BioSummaryDto>()
-                .ForMember(target => target.BioId, options => options.MapFrom(source => source.Id))
-                .ForMember(target => target.BioDate, options => options.MapFrom(source => source.Created))
-                .ForMember(target => target.BioStatus, options => options.MapFrom(source => source.Status))
-                .ForMember(target => target.BioCreator, options => options.MapFrom(source => source.CreatedBy));
-        }
-    }
 }
 
 public class AssessmentSummaryDto

@@ -21,7 +21,7 @@ public static class GetPathwayPlanByParticipantId
             var pathwayPlan = await unitOfWork.DbContext.PathwayPlans
                 .Include(p => p.PathwayPlanReviews)
                 .Where(p => p.ParticipantId == request.ParticipantId)
-                .ProjectTo<PathwayPlanDto>(mapper.ConfigurationProvider)
+                .ProjectToType<PathwayPlanDto>(mapper.Config)
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (pathwayPlan is null)

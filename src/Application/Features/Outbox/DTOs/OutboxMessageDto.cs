@@ -25,9 +25,4 @@ public class OutboxMessageDto
     [Description]
     public Guid? ParentId { get;set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping() => CreateMap<OutboxMessage, OutboxMessageDto>();
-    }
-
 }

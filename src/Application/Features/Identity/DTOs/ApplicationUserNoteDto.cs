@@ -12,10 +12,4 @@ public class ApplicationUserNoteDto
     [Description("Created By")] public string? CreatedBy { get; set; }
     [Description("Created Date")] public DateTime? Created { get; set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping() =>
-            CreateMap<Note, ApplicationUserNoteDto>(MemberList.None)
-                .ReverseMap();
-    }
 }

@@ -109,7 +109,7 @@ public partial class Users
         _canViewUserAudit = _policies.GetValueOrDefault(SecurityPolicies.SystemFunctionsRead);
 
         _roles = await _roleManager.Roles
-            .ProjectTo<ApplicationRoleDto>(Mapper.ConfigurationProvider)
+            .ProjectToType<ApplicationRoleDto>(Mapper.Config)
             .ToListAsync();
 
         _roleNames = _roles.OrderBy(x => x.Name, StringComparer.CurrentCulture).Select(x => x.Name);
@@ -165,7 +165,7 @@ public partial class Users
                 .OrderBy(x => x.Email)
                 .Skip((_currentPage - 1) * _defaultPageSize)
                 .Take(_defaultPageSize)
-                .ProjectTo<ApplicationUserDto>(Mapper.ConfigurationProvider)
+                .ProjectToType<ApplicationUserDto>(Mapper.Config)
                 .ToListAsync();
             
             var total = await filteredQuery.CountAsync();

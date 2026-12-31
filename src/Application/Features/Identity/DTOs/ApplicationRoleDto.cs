@@ -19,9 +19,4 @@ public class ApplicationRoleDto
 
     public int RoleRank { get; set; } = int.MaxValue;
 
-    public class Mapping : Profile
-    {
-        public Mapping() => CreateMap<ApplicationRole, ApplicationRoleDto>(MemberList.None);
-    }
-
 }

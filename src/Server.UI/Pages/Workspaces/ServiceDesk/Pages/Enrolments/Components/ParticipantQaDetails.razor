@@ -44,7 +44,13 @@
     </MudStack>
     <MudStack Row="true" StretchItems="StretchItems.Start" Breakpoint="Breakpoint.Md">
         <MudText Typo="Typo.body1"><strong>Date Of Birth</strong></MudText>
-        <MudText Typo="Typo.body1">@Participant.DateOfBirth (Age at consent @Participant.DateOfBirth!.Value.CalculateAge(DateOnly.FromDateTime(Participant.CalculatedConsentDate!.Value)))</MudText>
+        <MudText Typo="Typo.body1">
+            @(Participant.DateOfBirth?.ToShortDateString() ?? "Not recorded")
+            @if (Participant.DateOfBirth is { } dateOfBirth && Participant.CalculatedConsentDate is { } consentDate)
+            {
+                <text> (Age at consent @dateOfBirth.CalculateAge(DateOnly.FromDateTime(consentDate)))</text>
+            }
+        </MudText>
     </MudStack>
 
     <MudStack Row="true" StretchItems="StretchItems.Start" Breakpoint="Breakpoint.Md">
@@ -83,7 +89,7 @@
     </MudStack>
     <MudStack Row="true" StretchItems="StretchItems.Start" Breakpoint="Breakpoint.Md">
         <MudText Typo="Typo.body1"><strong>Consent Date</strong></MudText>
-        <MudText Typo="Typo.body1">@Participant.CalculatedConsentDate!.Value.ToShortDateString()</MudText>
+        <MudText Typo="Typo.body1">@(Participant.CalculatedConsentDate?.ToShortDateString() ?? "Not recorded")</MudText>
     </MudStack>
 
     <MudDivider />

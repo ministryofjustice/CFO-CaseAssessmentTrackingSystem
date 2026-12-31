@@ -1,12 +1,11 @@
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
 using Cfo.Cats.Application.Features.KeyValues.DTOs;
 using Cfo.Cats.Application.Features.Locations.DTOs;
 using Cfo.Cats.Infrastructure.Services.Locations;
+using Mapster;
 
 namespace Cfo.Cats.Infrastructure.Services;
 
-public class PicklistService(IServiceScopeFactory scopeFactory, ILogger<PicklistService> logger, IMapper mapper) 
+public class PicklistService(IServiceScopeFactory scopeFactory, ILogger<PicklistService> logger, TypeAdapterConfig mappingConfig) 
     : IPicklistService
 {
     public event Action? OnChange;
@@ -24,7 +23,7 @@ public class PicklistService(IServiceScopeFactory scopeFactory, ILogger<Picklist
                 .KeyValues
                 .OrderBy(e => e.Name)
                 .ThenBy(e => e.Value)
-                .ProjectTo<KeyValueDto>(mapper.ConfigurationProvider)
+                .ProjectToType<KeyValueDto>(mappingConfig)
                 .ToList();
 
             return data.AsReadOnly();

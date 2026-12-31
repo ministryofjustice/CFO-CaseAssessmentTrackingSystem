@@ -19,10 +19,6 @@ public static class AddDomainCommand
         [Description("Domain")]
         public string? Domain { get; set; }
 
-        private class Mapping : Profile
-        {
-            public Mapping() => CreateMap<Command, TenantDomain>(MemberList.None);
-        }
     }
 
     public class Handler(IUnitOfWork unitOfWork, IMapper mapper) : ICommandHandler<Command, Result>

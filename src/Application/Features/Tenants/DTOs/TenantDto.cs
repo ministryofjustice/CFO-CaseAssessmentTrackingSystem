@@ -19,14 +19,4 @@ public record TenantDto
 
     public string[] Domains { get; set; } = [];
 
-    private class Mapping : Profile
-    {
-        public Mapping() =>
-            CreateMap<Tenant, TenantDto>()
-                .ForMember(tenantDto => tenantDto.Domains, 
-                    options => options.MapFrom(tenant => tenant.Domains.Select(d => d.Domain)))
-                .ForMember(tenantDto => tenantDto.ParentId, 
-                    options => options.MapFrom(tenant => tenant.Id.Substring(0, tenant.Id.Length - 2)))
-                .ReverseMap();
-    }
 }

@@ -47,7 +47,7 @@ public static class ActivityPqaQueueWithPagination
                 : query.OrderBy(sortExpression);
 
             var data = await ordered
-                .ProjectToPaginatedDataAsync<ActivityPqaQueueEntry, ActivityQueueEntryDto>(request.Specification, request.PageNumber, request.PageSize, mapper.ConfigurationProvider, cancellationToken);
+                .ProjectToPaginatedDataAsync<ActivityPqaQueueEntry, ActivityQueueEntryDto>(request.Specification, request.PageNumber, request.PageSize, mapper.Config, cancellationToken);
 
             var submissionCounts = await
                 (

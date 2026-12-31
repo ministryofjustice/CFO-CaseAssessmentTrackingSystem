@@ -54,7 +54,7 @@ public partial class Escalation
                 Id = _queueEntry.ActivityId
             });
         
-        _activityQaDetailsDto = Mapper.Map<ActivityQaDetailsDto>(activity);
+        _activityQaDetailsDto = Mapper.Map<ActivityQaDetailsDto>(activity!);
         _activityQaDetailsDto.ActivityId = activity!.Id;
 
         Command = new SubmitActivityEscalationResponse.Command

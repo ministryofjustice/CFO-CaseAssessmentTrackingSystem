@@ -1,5 +1,6 @@
 ﻿global using System.Data;
-global using AutoMapper.QueryableExtensions;
+global using Mapster;
+global using MapsterMapper;
 global using Cfo.Cats.Application.Common.Extensions;
 global using Cfo.Cats.Application.Common.Interfaces;
 global using Cfo.Cats.Application.Common.Models;

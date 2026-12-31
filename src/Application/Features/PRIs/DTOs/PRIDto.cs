@@ -37,17 +37,4 @@ public class PRIDto
     public bool CommunityAttendedInPerson => string.IsNullOrEmpty(ReasonCommunityDidNotAttendInPerson);
     public bool ParticipantAttendedInPerson => string.IsNullOrEmpty(ReasonParticipantDidNotAttendInPerson);
 
-    private class Mapper : Profile
-    {
-        public Mapper() =>
-            CreateMap<Domain.Entities.PRIs.PRI, PRIDto>(MemberList.None)
-                .ForMember(target => target.ExpectedReleaseRegion,
-                    options => options.MapFrom(source => source.ExpectedReleaseRegion))
-                .ForMember(target => target.CustodyLocation,
-                    options => options.MapFrom(source => source.CustodyLocation))
-                .ForMember(target => target.Status,
-                    options => options.MapFrom(source => source.Status))
-                .ForMember(target => target.AssignedToDisplayName,
-                    options => options.MapFrom(source => source.AssignedToUser != null ? source.AssignedToUser.DisplayName : null));
-    }
 }

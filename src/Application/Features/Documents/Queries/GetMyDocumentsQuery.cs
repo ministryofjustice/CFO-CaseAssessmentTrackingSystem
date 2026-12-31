@@ -19,7 +19,7 @@ public class GetMyDocumentsQuery
                 .Where(d => d.CreatedBy == currentUserService.UserId)
                 .Where(d => DateTime.UtcNow < d.ExpiresOn); // Hide expired documents
 
-            var documents = await query.ProjectTo<GeneratedDocumentDto>(mapper.ConfigurationProvider)
+            var documents = await query.ProjectToType<GeneratedDocumentDto>(mapper.Config)
                 .OrderByDescending(d => d.Created)
                 .ToArrayAsync(cancellationToken) ?? [];
 

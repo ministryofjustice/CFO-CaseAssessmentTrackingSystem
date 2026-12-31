@@ -23,9 +23,4 @@ public class IdentityAuditTrailDto
     [Description("Action Type")]
     public IdentityActionType? ActionType { get;set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping() => CreateMap<IdentityAuditTrail, IdentityAuditTrailDto>();
-    }
-
 }

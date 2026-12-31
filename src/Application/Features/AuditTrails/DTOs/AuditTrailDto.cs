@@ -39,19 +39,4 @@ public class AuditTrailDto
     [Description("Owner")]
     public ApplicationUserSummaryDto? Owner { get; set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping() =>
-            CreateMap<AuditTrail, AuditTrailDto>(MemberList.None)
-                .ForMember(
-                    x => x.PrimaryKey,
-                    s =>
-                        s.MapFrom(y =>
-                            JsonSerializer.Serialize(
-                                y.PrimaryKey,
-                                DefaultJsonSerializerOptions.Options
-                            )
-                        )
-                );
-    }
 }

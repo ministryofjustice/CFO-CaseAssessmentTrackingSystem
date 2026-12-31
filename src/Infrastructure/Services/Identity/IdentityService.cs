@@ -1,11 +1,11 @@
-﻿using AutoMapper;
-using AutoMapper.QueryableExtensions;
-using Cfo.Cats.Application.Common.Exceptions;
+﻿using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Domain.Identity;
 using Cfo.Cats.Infrastructure.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
+using Mapster;
+using MapsterMapper;
 using ZiggyCreatures.Caching.Fusion;
 
 namespace Cfo.Cats.Infrastructure.Services.Identity;
@@ -107,7 +107,7 @@ public class IdentityService : IIdentityService
         var key = GetApplicationUserCacheKey(userName);
         var result = await _fusionCache.GetOrSetAsync(key,
             _ =>  _userManager.Users.Where(x => x.UserName == userName).Include(x => x.UserRoles)
-                .ThenInclude(x => x.Role).ProjectTo<ApplicationUserDto>(_mapper.ConfigurationProvider)
+                .ThenInclude(x => x.Role).ProjectToType<ApplicationUserDto>(_mapper.Config)
                 .FirstOrDefaultAsync(cancellation), RefreshInterval, token: cancellation);
         return result;
     }
@@ -121,11 +121,11 @@ public class IdentityService : IIdentityService
                 if (string.IsNullOrEmpty(tenantId))
                 {
                     return await _userManager.Users.Include(x => x.UserRoles).ThenInclude(x => x.Role)
-                        .ProjectTo<ApplicationUserDto>(_mapper.ConfigurationProvider).ToListAsync(cancellationToken: token);
+                        .ProjectToType<ApplicationUserDto>(_mapper.Config).ToListAsync(cancellationToken: token);
                 }
                 return await _userManager.Users.Where(x => x.TenantId == tenantId).Include(x => x.UserRoles)
                     .ThenInclude(x => x.Role)
-                    .ProjectTo<ApplicationUserDto>(_mapper.ConfigurationProvider).ToListAsync(cancellationToken: token);
+                    .ProjectToType<ApplicationUserDto>(_mapper.Config).ToListAsync(cancellationToken: token);
             };
         var result = await _fusionCache.GetOrSetAsync(key, _=>getUsersByTenantId(tenantId, cancellation), RefreshInterval, token: cancellation);
         return result;

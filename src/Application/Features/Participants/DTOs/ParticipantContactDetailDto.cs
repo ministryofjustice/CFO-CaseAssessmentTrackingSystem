@@ -14,8 +14,4 @@ public class ParticipantContactDetailDto
     [Description("Phone Number")] public string? MobileNumber { get; set; }
     public required bool Primary { get; set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping() => CreateMap<ParticipantContactDetail, ParticipantContactDetailDto>();
-    }
 }

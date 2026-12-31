@@ -19,10 +19,4 @@ public class ParticipantSupervisorDto
     [Description("Address")]
     public string? Address { get; set; }
 
-    public class Mapping : Profile
-    {
-        public Mapping() =>
-            CreateMap<Supervisor, ParticipantSupervisorDto>(MemberList.None)
-                .ReverseMap();
-    }
 }

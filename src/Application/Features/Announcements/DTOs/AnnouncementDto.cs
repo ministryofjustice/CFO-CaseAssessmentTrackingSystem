@@ -29,14 +29,6 @@ public class AnnouncementRevisionDto
     public DateTime? PublishedAt { get; set; }
     public bool AutoApproved { get; set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping()
-        {
-            CreateMap<AnnouncementRevision, AnnouncementRevisionDto>();
-            CreateMap<AnnouncementLink, AnnouncementLinkDto>();
-        }
-    }
 }
 
 public class AnnouncementLinkDto

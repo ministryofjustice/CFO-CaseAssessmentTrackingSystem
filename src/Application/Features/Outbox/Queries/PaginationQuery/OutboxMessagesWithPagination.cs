@@ -27,7 +27,7 @@ public static class OutboxMessagesWithPagination
                     request.Specification,
                     request.PageNumber,
                     request.PageSize,
-                    mapper.ConfigurationProvider,
+                    mapper.Config,
                     cancellationToken
                 );
 

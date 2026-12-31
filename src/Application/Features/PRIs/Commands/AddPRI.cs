@@ -306,15 +306,6 @@ public static class AddPRI
             }
         }
 
-        private class Mapper : Profile
-        {
-            public Mapper() =>
-                CreateMap<PRIDto, PriReleaseDto>(MemberList.None)
-                    .ForMember(target => target.ExpectedRegion,
-                        options => options.MapFrom(source => source.ExpectedReleaseRegion))
-                    .ForMember(target => target.ExpectedOn,
-                        options => options.MapFrom(source => source.ExpectedReleaseDate.ToDateTime(TimeOnly.MinValue)));
-        }
     }
 
     public class PriMeetingDto
@@ -367,18 +358,5 @@ public static class AddPRI
             }
         }
 
-        private class Mapper : Profile
-        {
-            public Mapper() =>
-                CreateMap<PRIDto, PriMeetingDto>(MemberList.None)
-                    .ForMember(target => target.AttendedOn,
-                        options => options.MapFrom(source => source.MeetingAttendedOn.ToDateTime(TimeOnly.MinValue)))
-                    .ForMember(target => target.CustodyAttendedInPerson,
-                        options => options.MapFrom(source => (source.CustodyAttendedInPerson ? ConfirmationStatus.Yes : ConfirmationStatus.No)))
-                    .ForMember(target => target.CommunityAttendedInPerson,
-                        options => options.MapFrom(source => (source.CommunityAttendedInPerson ? ConfirmationStatus.Yes : ConfirmationStatus.No)))
-                    .ForMember(target => target.ParticipantAttendedInPerson,
-                        options => options.MapFrom(source => (source.ParticipantAttendedInPerson ? ConfirmationStatus.Yes : ConfirmationStatus.No)));
-        }
     }
 }

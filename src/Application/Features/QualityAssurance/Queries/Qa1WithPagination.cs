@@ -35,7 +35,7 @@ public static class Qa1WithPagination
                 : query.OrderBy(sortExpression);
 
             var data = await ordered
-                .ProjectToPaginatedDataAsync<EnrolmentQa1QueueEntry, EnrolmentQueueEntryDto>(request.Specification, request.PageNumber, request.PageSize, mapper.ConfigurationProvider, cancellationToken);
+                .ProjectToPaginatedDataAsync<EnrolmentQa1QueueEntry, EnrolmentQueueEntryDto>(request.Specification, request.PageNumber, request.PageSize, mapper.Config, cancellationToken);
 
             return data;
         }

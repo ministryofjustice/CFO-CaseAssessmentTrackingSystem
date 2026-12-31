@@ -35,7 +35,7 @@ public static class ActivityQa1WithPagination
                 : query.OrderBy(sortExpression);
 
             var data = await ordered
-                .ProjectToPaginatedDataAsync<ActivityQa1QueueEntry, ActivityQueueEntryDto>(request.Specification, request.PageNumber, request.PageSize, mapper.ConfigurationProvider, cancellationToken);
+                .ProjectToPaginatedDataAsync<ActivityQa1QueueEntry, ActivityQueueEntryDto>(request.Specification, request.PageNumber, request.PageSize, mapper.Config, cancellationToken);
 
             return data;
         }

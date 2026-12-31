@@ -15,8 +15,4 @@ public class KeyValueDto
 
     public TrackingState TrackingState { get; set; } = TrackingState.Unchanged;
 
-    private class Mapping : Profile
-    {
-        public Mapping() => CreateMap<KeyValue, KeyValueDto>(MemberList.None).ReverseMap();
-    }
 }

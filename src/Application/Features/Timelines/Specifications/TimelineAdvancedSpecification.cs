@@ -1,5 +1,4 @@
-﻿using AutoMapper.QueryableExtensions.Impl;
-using Cfo.Cats.Domain.Entities.Participants;
+﻿using Cfo.Cats.Domain.Entities.Participants;
 
 namespace Cfo.Cats.Application.Features.Timelines.Specifications;
 

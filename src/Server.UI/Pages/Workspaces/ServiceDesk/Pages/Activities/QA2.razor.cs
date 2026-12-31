@@ -69,7 +69,7 @@ public partial class QA2
                     Id = _queueEntry.ActivityId
                 });
 
-            _activityQaDetailsDto = Mapper.Map<ActivityQaDetailsDto>(activity);
+            _activityQaDetailsDto = Mapper.Map<ActivityQaDetailsDto>(activity!);
             _activityQaDetailsDto.ActivityId = activity!.Id;
 
             Command = new SubmitActivityQa2Response.Command
@@ -107,7 +107,7 @@ public partial class QA2
                         Id = _queueEntry.ActivityId
                     });
 
-                _activityQaDetailsDto = Mapper.Map<ActivityQaDetailsDto>(activity);
+                _activityQaDetailsDto = Mapper.Map<ActivityQaDetailsDto>(activity!);
                 _activityQaDetailsDto.ActivityId = activity!.Id;
 
                 Command = new SubmitActivityQa2Response.Command

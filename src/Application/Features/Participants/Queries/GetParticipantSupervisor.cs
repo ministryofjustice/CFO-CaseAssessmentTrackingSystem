@@ -26,7 +26,9 @@ public class GetParticipantSupervisor
                 return Result<ParticipantSupervisorDto?>.Failure("Participant not found");
             }
 
-            return mapper.Map<ParticipantSupervisorDto?>(participant.Supervisor);
+            return participant.Supervisor == null
+                ? null
+                : mapper.Map<ParticipantSupervisorDto>(participant.Supervisor);
         }
     }
 

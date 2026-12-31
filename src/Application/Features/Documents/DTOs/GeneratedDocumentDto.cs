@@ -15,8 +15,4 @@ public class GeneratedDocumentDto
 
     public bool IsReadyForDownload => Status == DocumentStatus.Available;
 
-    private class Mapping : Profile
-    {
-        public Mapping() => CreateMap<GeneratedDocument, GeneratedDocumentDto>(MemberList.None);
-    }
 }

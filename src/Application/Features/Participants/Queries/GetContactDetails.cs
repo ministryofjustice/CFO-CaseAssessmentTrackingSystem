@@ -17,7 +17,7 @@ public static class GetContactDetails
         public async Task<IEnumerable<ParticipantContactDetailDto>> Handle(Query request, CancellationToken cancellationToken) =>
             await unitOfWork.DbContext.ParticipantContactDetails
                 .Where(pcd => pcd.ParticipantId == request.ParticipantId)
-                .ProjectTo<ParticipantContactDetailDto>(mapper.ConfigurationProvider)
+                .ProjectToType<ParticipantContactDetailDto>(mapper.Config)
                 .ToListAsync(cancellationToken);
     }
 }

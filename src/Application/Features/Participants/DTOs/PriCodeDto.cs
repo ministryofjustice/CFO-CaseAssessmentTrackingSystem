@@ -18,11 +18,4 @@ public class PriCodeDto
     [Description("Community Support Worker")]
     public string? CommunitySupportWorker { get;}
 
-    private class Mapping : Profile
-    {
-        public Mapping() =>
-            CreateMap<PriCode, PriCodeDto>(MemberList.None)
-                .ForMember(x => x.CommunitySupportWorker, s => s.MapFrom(y => y.CreatedBy));
-    }
-
 }

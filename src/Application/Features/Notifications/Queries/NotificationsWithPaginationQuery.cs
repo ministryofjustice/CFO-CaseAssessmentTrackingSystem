@@ -20,7 +20,7 @@ public static class NotificationsWithPaginationQuery
         public async Task<Result<PaginatedData<NotificationDto>>> Handle(Query request, CancellationToken cancellationToken)
         {
             var data = await unitOfWork.DbContext.Notifications.OrderBy($"{request.OrderBy} {request.SortDirection}")
-                .ProjectToPaginatedDataAsync<Notification, NotificationDto>(request.Specification, request.PageNumber, request.PageSize, mapper.ConfigurationProvider, cancellationToken);
+                .ProjectToPaginatedDataAsync<Notification, NotificationDto>(request.Specification, request.PageNumber, request.PageSize, mapper.Config, cancellationToken);
 
             return data;
         }

@@ -27,7 +27,7 @@ public class GetAllTenantsQueryHandler : IQueryHandler<GetAllTenantsQuery, Resul
         var data = await unitOfWork.DbContext.Tenants
             .Where(t => t.Id.StartsWith(request.UserProfile!.TenantId!))
             .OrderBy(x => x.Id)
-            .ProjectTo<TenantDto>(mapper.ConfigurationProvider)
+            .ProjectToType<TenantDto>(mapper.Config)
             .ToListAsync(cancellationToken);
         
         return Result<IEnumerable<TenantDto>>.Success(data);

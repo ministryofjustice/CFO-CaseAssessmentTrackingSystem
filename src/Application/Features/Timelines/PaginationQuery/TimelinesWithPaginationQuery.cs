@@ -24,7 +24,7 @@ public static class TimelinesWithPaginationQuery
                     request.Specification,
                     request.PageNumber,
                     request.PageSize,
-                    mapper.ConfigurationProvider,
+                    mapper.Config,
                     cancellationToken
                 );
     }

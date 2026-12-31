@@ -22,14 +22,4 @@ public class IncomingTransferDto
     public required bool Completed { get; set; }
     public EnrolmentStatus? EnrolmentStatus { get; set; }
 
-    private class Mapper : Profile
-    {
-        public Mapper() =>
-            CreateMap<ParticipantIncomingTransferQueueEntry, IncomingTransferDto>()
-                .ForMember(p => p.ParticipantId, options => options.MapFrom(src => src.ParticipantId))
-                .ForMember(p => p.ParticipantFullName, options => options.MapFrom(src => src.Participant!.FirstName + " " + src.Participant!.LastName))
-                .ForMember(p => p.FromContract, options => options.MapFrom(src => src.FromContract == null ? null : src.FromContract.Description))
-                .ForMember(p => p.ToContract, options => options.MapFrom(src => src.ToContract == null ? null : src.ToContract.Description))
-                .ForMember(p => p.EnrolmentStatus, options => options.MapFrom(src => src.Participant!.EnrolmentStatus));
-    }
 }

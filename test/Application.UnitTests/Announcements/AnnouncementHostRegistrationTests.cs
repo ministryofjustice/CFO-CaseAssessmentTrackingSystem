@@ -1,6 +1,11 @@
 using Cfo.Cats.Application.Common.Interfaces.Identity;
 using Cfo.Cats.Domain.Identity;
 using Cfo.Cats.Infrastructure;
+using Cfo.Cats.Infrastructure.Services;
+using Cfo.Cats.Infrastructure.Services.Identity;
+using Cfo.Cats.Infrastructure.Services.MultiTenant;
+using Mapster;
+using MapsterMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Identity;
@@ -15,6 +20,43 @@ namespace Cfo.Cats.Application.UnitTests.Announcements;
 
 public class AnnouncementHostRegistrationTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public void BackgroundHostSingletonsResolveWithScopedMapper(bool worker)
+    {
+        var hostServices = new ServiceCollection();
+        hostServices.AddApplication();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string> { ["Quartz:SyncParticipantsJob:Enabled"] = "false" })
+            .Build();
+        var environment = new Mock<IHostEnvironment>().Object;
+        if (worker)
+        {
+            hostServices.AddWorkerInfrastructure(configuration, environment);
+        }
+        else
+        {
+            hostServices.AddConsumerInfrastructure(configuration, environment);
+        }
+
+        IServiceCollection services = new ServiceCollection();
+        services.AddLogging();
+        foreach (var type in new[] { typeof(TypeAdapterConfig), typeof(IMapper), typeof(PicklistService), typeof(TenantService), typeof(UserService) })
+        {
+            services.Add(hostServices.Single(descriptor => descriptor.ServiceType == type));
+        }
+
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        provider.GetRequiredService<PicklistService>().ShouldNotBeNull();
+        provider.GetRequiredService<TenantService>().ShouldNotBeNull();
+        provider.GetRequiredService<UserService>().ShouldNotBeNull();
+        using var first = provider.CreateScope();
+        using var second = provider.CreateScope();
+        var mapper = first.ServiceProvider.GetRequiredService<IMapper>();
+        mapper.ShouldNotBeSameAs(second.ServiceProvider.GetRequiredService<IMapper>());
+        mapper.Config.ShouldBeSameAs(provider.GetRequiredService<TypeAdapterConfig>());
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void BackgroundHostsKeepUserDataServicesWithoutIdentityOrSignIn(bool worker)

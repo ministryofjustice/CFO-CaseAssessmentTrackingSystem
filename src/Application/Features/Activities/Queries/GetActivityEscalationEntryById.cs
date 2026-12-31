@@ -20,7 +20,7 @@ public static class GetActivityEscalationEntryById
         {
             var entry = await unitOfWork.DbContext.ActivityEscalationQueue
                 .Where(a => a.Id == request.Id && a.TenantId.StartsWith(request.CurrentUser!.TenantId!))
-                .ProjectTo<ActivityQueueEntryDto>(mapper.ConfigurationProvider)
+                .ProjectToType<ActivityQueueEntryDto>(mapper.Config)
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (entry == null)

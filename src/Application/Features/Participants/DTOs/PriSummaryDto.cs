@@ -34,8 +34,4 @@ public class PriSummaryDto
                                             && DaysUntilTTGDueDate.HasValue 
                                             && DaysUntilTTGDueDate.Value <= 7;
 
-    private class Mapping : Profile
-    {
-        public Mapping() => CreateMap<PRI, PriSummaryDto>(MemberList.None);
-    }
 }

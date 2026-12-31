@@ -40,7 +40,7 @@ public static class ActivityQaEscalationWithPagination
                     request.Specification,
                     request.PageNumber,
                     request.PageSize,
-                    mapper.ConfigurationProvider,
+                    mapper.Config,
                     cancellationToken);
 
             var activityIds = data.Items

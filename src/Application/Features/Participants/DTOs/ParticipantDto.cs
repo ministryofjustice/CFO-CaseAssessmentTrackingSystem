@@ -66,34 +66,4 @@ public class ParticipantDto
 
     public DateOnly? PostLicenceCaseClosureEnd => DeactivatedInFeed?.AddDays(30);
 
-    private class Mapping : Profile
-    {
-        public Mapping()
-        {
-            CreateMap<Participant, ParticipantDto>()
-                .ForMember(target => target.CurrentLocation,
-                    options => options.MapFrom(source => source.CurrentLocation))
-                .ForMember(target => target.DateOfFirstConsent,
-                    options => options.MapFrom(source => source.DateOfFirstConsent))
-                .ForMember(target => target.Consents,
-                    options => options.MapFrom(source => source.Consents.ToArray()))
-                .ForMember(target => target.RightToWorks,
-                    options => options.MapFrom(source => source.RightToWorks.ToArray()))
-                .ForMember(target => target.Notes,
-                    options => options.MapFrom(source => source.Notes.ToArray()))
-                .ForMember(target => target.TenantId, options => options.MapFrom(s => s.Owner!.TenantId))
-                .ForMember(target => target.ExternalIdentifiers, options => options.MapFrom(s => s.ExternalIdentifiers.ToArray()))
-#nullable disable
-                .ForMember(target => target.SupportWorker, options => options.MapFrom(source => source.Owner.DisplayName))
-                .ForMember(dest => dest.RiskDue, opt => opt.MapFrom(src => src.RiskDue))
-                .ForMember(dest => dest.RiskDueInDays, opt => opt.MapFrom(src => src.RiskDueInDays()))
-                .ForMember(dest => dest.Nationality, opt => opt.MapFrom(src => src.Nationality))
-                .ForMember(dest => dest.LastSync, options => options.MapFrom(src => src.LastSyncDate ?? src.Created))
-                .ForMember(dest => dest.BioDue, opt => opt.MapFrom(src => src.BioDue))
-                .ForMember(dest => dest.CalculatedConsentDate, opt => opt.MapFrom(src => src.CalculateConsentDate()))
-                .ForMember(dest => dest.BioDueInDays, opt => opt.MapFrom(src => src.BioDueInDays()))
-                .ForMember(dest => dest.IsActive, opt => opt.MapFrom(src => src.IsActive()));
-
-        }
-    }
 }

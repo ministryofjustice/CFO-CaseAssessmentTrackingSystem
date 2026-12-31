@@ -22,12 +22,4 @@ public class AddEditTenantCommand : ICacheInvalidatorRequest<Result<string>>
     public CancellationTokenSource? SharedExpiryTokenSource =>
         TenantCacheKey.SharedExpiryTokenSource();
 
-    private class Mapping : Profile
-    {
-        public Mapping()
-        {
-            CreateMap<TenantDto, AddEditTenantCommand>(MemberList.None);
-            CreateMap<AddEditTenantCommand, Tenant>(MemberList.None);
-        }
-    }
 }

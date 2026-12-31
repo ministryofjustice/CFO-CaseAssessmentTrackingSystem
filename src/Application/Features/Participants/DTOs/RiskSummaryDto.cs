@@ -16,8 +16,5 @@ public class RiskSummaryDto
 
     [Description("Date Risk form completed")]
     public DateTime? ReferredOn { get; init; }
-    private class Mapping : Profile
-    {
-        public Mapping() => CreateMap<Risk, RiskSummaryDto>(MemberList.None);
-    }
+
 }

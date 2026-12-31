@@ -12,19 +12,4 @@ public class PathwayPlanDto
     public string? LastReviewedBy { get; set; }
     public IEnumerable<ObjectiveDto> Objectives { get; set; } = [];
 
-    public class Mapping : Profile
-    {
-        public Mapping() =>
-            CreateMap<PathwayPlan, PathwayPlanDto>()
-                .ForMember(target => target.LastReviewed, options =>
-                    options.MapFrom(source => source.PathwayPlanReviews
-                        .OrderByDescending(history => history.Created)
-                        .Select(history => history.Created)
-                        .FirstOrDefault()))
-                .ForMember(target => target.LastReviewedBy, options =>
-                    options.MapFrom(source => source.PathwayPlanReviews
-                        .OrderByDescending(history => history.Created)
-                        .Select(history => history.CreatedBy)
-                        .FirstOrDefault()));
-    }
 }

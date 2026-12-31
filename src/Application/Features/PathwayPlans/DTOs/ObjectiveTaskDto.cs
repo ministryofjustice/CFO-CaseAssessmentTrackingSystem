@@ -28,11 +28,6 @@ public class ObjectiveTaskDto
     public bool CanBeEdited => IsMandatory is false;
     public bool CanAddActivity => IsMandatory is false;
 
-    public class Mapping : Profile
-    {
-        public Mapping() => CreateMap<ObjectiveTask, ObjectiveTaskDto>();
-    }
-
     /// <summary>
     /// Takes a <paramref name="dateTime"/>
     /// </summary>
