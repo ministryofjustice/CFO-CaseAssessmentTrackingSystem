@@ -17,7 +17,7 @@ public static class GetIncomingTransferById
         public async Task<Result<IncomingTransferDto>> Handle(Query request, CancellationToken cancellationToken)
         {
             var incomingTransfer = await unitOfWork.DbContext.ParticipantIncomingTransferQueue
-                .ProjectTo<IncomingTransferDto>(mapper.ConfigurationProvider)
+                .ProjectToType<IncomingTransferDto>(mapper.Config)
                 .FirstOrDefaultAsync(t => t.Id == request.IncomingTransferId, cancellationToken);
 
             if(incomingTransfer is null)

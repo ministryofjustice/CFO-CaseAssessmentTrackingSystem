@@ -11,7 +11,8 @@
         <PackageReference Include="Ardalis.SmartEnum" />
         <PackageReference Include="Ardalis.Specification" />
         <PackageReference Include="Ardalis.Specification.EntityFrameworkCore" />
-        <PackageReference Include="AutoMapper" />
+        <PackageReference Include="Mapster" />
+        <PackageReference Include="Mapster.DependencyInjection" />
         <PackageReference Include="Cortex.Mediator" />
         <PackageReference Include="FluentValidation" />
         <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />

@@ -7,10 +7,6 @@
   "prCreation": "immediate",
   "packageRules": [
     {
-      "matchPackagePatterns": ["^AutoMapper"],
-      "enabled": false
-    },
-    {
       "matchCurrentValue": "/\\d-[A-Za-z]/",
       "ignoreUnstable": false
     },

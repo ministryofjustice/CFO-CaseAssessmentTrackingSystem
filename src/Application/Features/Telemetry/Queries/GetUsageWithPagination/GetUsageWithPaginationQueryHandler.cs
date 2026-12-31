@@ -16,7 +16,7 @@ public class GetUsageWithPaginationQueryHandler(IUnitOfWork unitOfWork, IMapper 
                 request.Specification,
                 request.PageNumber,
                 request.PageSize,
-                mapper.ConfigurationProvider,
+                mapper.Config,
                 cancellationToken);
 
         return Result<PaginatedData<UsageEventDto>>.Success(data);

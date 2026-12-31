@@ -20,7 +20,7 @@ public static class GetParticipantById
         public async Task<ParticipantDto> Handle(Query request, CancellationToken cancellationToken)
         {
             var data = await unitOfWork.DbContext.Participants.ApplySpecification(new ParticipantByIdSpecification(request.Id))
-                           .ProjectTo<ParticipantDto>(mapper.ConfigurationProvider)
+                           .ProjectToType<ParticipantDto>(mapper.Config)
                            .SingleOrDefaultAsync(cancellationToken)
                        ?? throw new NotFoundException($"Participant with id: [{request.Id}] not found");
             return data;

@@ -1,4 +1,3 @@
-using AutoMapper;
 using Cfo.Cats.Application.Common.Security;
 using Cfo.Cats.Application.Features.Dashboard.Commands;
 using Cfo.Cats.Application.Features.PerformanceManagement.EventHandlers;

@@ -31,7 +31,7 @@ public static class GetDocumentAuditTrailsWithPagination
                     request.Specification,
                     request.PageNumber,
                     request.PageSize,
-                    mapper.ConfigurationProvider,
+                    mapper.Config,
                     cancellationToken
                 );
 

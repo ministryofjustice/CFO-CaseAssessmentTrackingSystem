@@ -28,7 +28,7 @@ public static class GetCommunitySupportWorker
             //{
             //    return Result<PriCodeDto>.Failure();
             //}
-            return Result<PriCodeDto>.Success(mapper.Map<PriCodeDto>(priCode!.CreatedBy));
+            return Result<PriCodeDto>.Success(mapper.Map<PriCodeDto>(priCode.CreatedBy!));
         }
     }
     public class Validator : AbstractValidator<Query>

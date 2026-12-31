@@ -1,6 +1,5 @@
 #nullable enable
 using System.Text.RegularExpressions;
-using AutoMapper;
 using Cfo.Cats.Application.Common.Interfaces;
 using Cfo.Cats.Application.Common.Exceptions;
 using Cfo.Cats.Application.Common.Interfaces.Identity;
@@ -11,6 +10,8 @@ using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Domain.Announcements;
 using Cfo.Cats.Infrastructure.Persistence;
 using Cfo.Cats.Infrastructure.Persistence.Repositories;
+using Mapster;
+using MapsterMapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Moq;
@@ -23,6 +24,13 @@ namespace Cfo.Cats.Application.UnitTests.Announcements;
 [NonParallelizable]
 public class AnnouncementSqlTests
 {
+    private static IMapper CreateMapper()
+    {
+        var config = new TypeAdapterConfig();
+        config.Scan(typeof(AnnouncementDto).Assembly);
+        return new Mapper(config);
+    }
+
     private readonly string _databaseName = $"CatsAnnouncementsTest_{Guid.NewGuid():N}";
     private string _masterConnection = string.Empty;
     private string _connection = string.Empty;
@@ -316,7 +324,7 @@ public class AnnouncementSqlTests
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(x => x.UserId).Returns("reader");
         currentUser.SetupGet(x => x.IsInternalUser).Returns(isInternalUser);
-        var mapper = new MapperConfiguration(c => c.AddMaps(typeof(AnnouncementDto).Assembly)).CreateMapper();
+        var mapper = CreateMapper();
         var reader = new GetAnnouncements.Handler(unitOfWork.Object, currentUser.Object, mapper);
         var management = new GetAnnouncementsForManagement.Handler(unitOfWork.Object, currentUser.Object, mapper);
 
@@ -361,7 +369,7 @@ public class AnnouncementSqlTests
         unitOfWork.SetupGet(x => x.DbContext).Returns(context);
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(x => x.UserId).Returns("reader");
-        var mapper = new MapperConfiguration(c => c.AddMaps(typeof(AnnouncementDto).Assembly)).CreateMapper();
+        var mapper = CreateMapper();
         var handler = new GetAnnouncements.Handler(unitOfWork.Object, currentUser.Object, mapper);
 
         var history = await handler.Handle(new GetAnnouncements.Query(), CancellationToken.None);
@@ -454,7 +462,7 @@ public class AnnouncementSqlTests
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(x => x.UserId).Returns("manager");
         currentUser.SetupGet(x => x.IsInternalUser).Returns(true);
-        var mapper = new MapperConfiguration(c => c.AddMaps(typeof(AnnouncementDto).Assembly)).CreateMapper();
+        var mapper = CreateMapper();
         var management = new GetAnnouncementsForManagement.Handler(unitOfWork.Object, currentUser.Object, mapper);
         var result = await management.Handle(new GetAnnouncementsForManagement.Query(), CancellationToken.None);
         var dto = result.Data!.ShouldHaveSingleItem();

@@ -41,14 +41,4 @@ public class PRIPaginationDto
 
     public PriStatus Status { get; set; } = PriStatus.Created;
 
-    private class Mapping : Profile
-    {
-        public Mapping() =>
-            CreateMap<Domain.Entities.PRIs.PRI, PRIPaginationDto>()
-                .ForMember(dest => dest.ParticipantName, opt => opt.MapFrom(src => src.Participant!.FullName))
-                .ForMember(dest => dest.FirstName, opt => opt.MapFrom(src => src.Participant!.FirstName))
-                .ForMember(dest => dest.LastName, opt => opt.MapFrom(src => src.Participant!.LastName))
-                .ForMember(dest => dest.ExpectedReleaseRegionName, opt => opt.MapFrom(src => src.ExpectedReleaseRegion != null ? src.ExpectedReleaseRegion.Name : null))
-                .ForMember(dest => dest.ParticipantIsActive, opt => opt.MapFrom(src => src.Participant!.IsActive()));
-    }
 }

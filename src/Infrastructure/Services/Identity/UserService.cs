@@ -1,10 +1,9 @@
-﻿using AutoMapper;
-using AutoMapper.QueryableExtensions;
-using Cfo.Cats.Application.Features.Identity.DTOs;
+﻿using Cfo.Cats.Application.Features.Identity.DTOs;
+using Mapster;
 
 namespace Cfo.Cats.Infrastructure.Services.Identity;
 
-public class UserService(IMapper mapper, IServiceScopeFactory scopeFactory, ILogger<UserService> logger) 
+public class UserService(TypeAdapterConfig mappingConfig, IServiceScopeFactory scopeFactory, ILogger<UserService> logger) 
     : IUserService
 {
     public event Action? OnChange;
@@ -26,7 +25,7 @@ public class UserService(IMapper mapper, IServiceScopeFactory scopeFactory, ILog
                         select a;
 
             var list = query
-                        .ProjectTo<ApplicationUserDto>(mapper.ConfigurationProvider)
+                        .ProjectToType<ApplicationUserDto>(mappingConfig)
                         .ToList();
             return list.AsReadOnly();
         }
@@ -44,7 +43,7 @@ public class UserService(IMapper mapper, IServiceScopeFactory scopeFactory, ILog
             return unitOfWork.DbContext.Users
                 .AsNoTracking()
                 .OrderBy(u => u.UserName)
-                .ProjectTo<ApplicationUserSummaryDto>(mapper.ConfigurationProvider)
+                .ProjectToType<ApplicationUserSummaryDto>(mappingConfig)
                 .ToList()
                 .AsReadOnly();
         }

@@ -21,7 +21,7 @@ public class KeyValuesQueryByNameHandler : IQueryHandler<KeyValuesQueryByName, I
     {
         var data = await _unitOfWork.DbContext.KeyValues.Where(x => x.Name == request.Name)
             .OrderBy(x => x.Text)
-            .ProjectTo<KeyValueDto>(_mapper.ConfigurationProvider)
+            .ProjectToType<KeyValueDto>(_mapper.Config)
             .ToListAsync(cancellationToken);
         return data;
     }

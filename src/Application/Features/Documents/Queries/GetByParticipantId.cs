@@ -23,7 +23,7 @@ public static class GetByParticipantId
             var query = unitOfWork.DbContext.Documents
                 .Where(d => EF.Functions.Like(d.URL, likeCriteria));
 
-            var documents = await query.ProjectTo<DocumentDto>(mapper.ConfigurationProvider)
+            var documents = await query.ProjectToType<DocumentDto>(mapper.Config)
                 .ToArrayAsync(cancellationToken) ?? [];
 
             return Result<DocumentDto[]>.Success(documents);

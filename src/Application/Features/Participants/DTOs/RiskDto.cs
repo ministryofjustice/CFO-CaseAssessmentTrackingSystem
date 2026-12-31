@@ -88,67 +88,6 @@ public class RiskDto
 
     public DateOnly? DeactivatedInFeed { get; set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping() =>
-            CreateMap<Risk, RiskDto>(MemberList.None)
-                .ForMember(dest => dest.DeactivatedInFeed, opt => opt.MapFrom(src => src.Participant!.DeactivatedInFeed))
-                .ForMember(dest => dest.RegistrationDetails, opt => opt.MapFrom((dest, src) =>
-                {
-                    string? json;
-
-                    if(dest.Completed.HasValue)
-                    {
-                        json = dest.RegistrationDetailsJson;
-                    }
-                    else
-                    {
-                        json = dest.Participant?.RegistrationDetailsJson;
-                    }
-
-                    json ??= JsonConvert.Null;
-
-                    return JsonConvert.DeserializeObject<string[]>(json) ?? [];
-                }))
-                .ForMember(dest => dest.CommunityRiskDetail, opt => opt.MapFrom(src => new RiskDetail
-                {
-                    RiskToChildren = src.RiskToChildrenInCommunity,
-                    RiskToPublic = src.RiskToPublicInCommunity,
-                    RiskToKnownAdult = src.RiskToKnownAdultInCommunity,
-                    RiskToStaff = src.RiskToStaffInCommunity,
-                    RiskToSelf = src.RiskToSelfInCommunityNew == null ? src.RiskToSelfInCommunity : null,
-                    RiskToSelfNew = src.RiskToSelfInCommunityNew,
-                }))
-                .ForMember(dest => dest.CustodyRiskDetail, opt => opt.MapFrom(src => new RiskDetail
-                {
-                    RiskToChildren = src.RiskToChildrenInCustody,
-                    RiskToPublic = src.RiskToPublicInCustody,
-                    RiskToKnownAdult = src.RiskToKnownAdultInCustody,
-                    RiskToStaff = src.RiskToStaffInCustody,
-                    RiskToSelf = src.RiskToSelfInCustodyNew == null ? src.RiskToSelfInCustody : null,
-                    RiskToSelfNew = src.RiskToSelfInCustodyNew,
-                    RiskToOtherPrisoners = src.RiskToOtherPrisonersInCustody,
-                }))
-                .ReverseMap()
-                .ForMember(src => src.RegistrationDetailsJson, opt => opt.MapFrom((dest, src) =>
-                {
-                    return src.Participant?.RegistrationDetailsJson;
-                }))
-                .ForPath(src => src.RiskToChildrenInCommunity, opt => opt.MapFrom(dest => dest.CommunityRiskDetail.RiskToChildren))
-                .ForPath(src => src.RiskToPublicInCommunity, opt => opt.MapFrom(dest => dest.CommunityRiskDetail.RiskToPublic))
-                .ForPath(src => src.RiskToKnownAdultInCommunity, opt => opt.MapFrom(dest => dest.CommunityRiskDetail.RiskToKnownAdult))
-                .ForPath(src => src.RiskToStaffInCommunity, opt => opt.MapFrom(dest => dest.CommunityRiskDetail.RiskToStaff))
-                .ForPath(src => src.RiskToSelfInCommunity, opt => opt.MapFrom(dest => dest.CommunityRiskDetail.RiskToSelfNew == null ? dest.CommunityRiskDetail.RiskToSelf : null))
-                .ForPath(src => src.RiskToSelfInCommunityNew, opt => opt.MapFrom(dest => dest.CommunityRiskDetail.RiskToSelfNew))
-                .ForPath(src => src.RiskToChildrenInCustody, opt => opt.MapFrom(dest => dest.CustodyRiskDetail.RiskToChildren))
-                .ForPath(src => src.RiskToPublicInCustody, opt => opt.MapFrom(dest => dest.CustodyRiskDetail.RiskToPublic))
-                .ForPath(src => src.RiskToKnownAdultInCustody, opt => opt.MapFrom(dest => dest.CustodyRiskDetail.RiskToKnownAdult))
-                .ForPath(src => src.RiskToStaffInCustody, opt => opt.MapFrom(dest => dest.CustodyRiskDetail.RiskToStaff))
-                .ForPath(src => src.RiskToSelfInCustody, opt => opt.MapFrom(dest => dest.CustodyRiskDetail.RiskToSelfNew == null ? dest.CustodyRiskDetail.RiskToSelf : null))
-                .ForPath(src => src.RiskToSelfInCustodyNew, opt => opt.MapFrom(dest => dest.CustodyRiskDetail.RiskToSelfNew))
-                .ForPath(src => src.RiskToOtherPrisonersInCustody, opt => opt.MapFrom(dest => dest.CustodyRiskDetail.RiskToOtherPrisoners));
-    }
-
     public record RiskDetail
     {
         [Description("Risk to Children")]

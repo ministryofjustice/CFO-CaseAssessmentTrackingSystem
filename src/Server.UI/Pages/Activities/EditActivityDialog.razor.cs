@@ -29,7 +29,7 @@ public partial class EditActivityDialog
             Id = ActivityId
         });
 
-        _model = Mapper.Map<AddActivity.Command>(activity);
+        _model = Mapper.Map<AddActivity.Command>(activity!);
         _model.ActivityId = ActivityId;
 
         await base.OnInitializedAsync();

@@ -12,32 +12,5 @@ public class TimelineDto
     public DateTime OccurredOn { get; set; }
     public string UserTenantId { get; set; } = default!;
     
-    private class Mapper : Profile
-    {
-        public Mapper() =>
-            CreateMap<Timeline, TimelineDto>(MemberList.None)
-                .ForMember(t => t.Title, options => {
-                    options.MapFrom(source => source.EventType.Name);
-                })
-                .ForMember(t => t.User, options => {
-                    options.MapFrom(source =>
-                        source.CreatedByUser != null
-                            ? source.CreatedByUser.DisplayName
-                            : "System Update");
-                })
-                .ForMember(t => t.Line1, options => {
-                    options.MapFrom(source => source.Line1);
-                }).ForMember(t => t.Line2, options => {
-                    options.MapFrom(source => source.Line2);
-                }).ForMember(t => t.Line3, options => {
-                    options.MapFrom(source => source.Line3);
-                }).ForMember(t => t.OccurredOn, options => {
-                    options.MapFrom(source => source.Created);
-                }).ForMember(t => t.UserTenantId, options => {
-                    options.MapFrom(source =>
-                        source.CreatedByUser != null
-                            ? source.CreatedByUser.TenantId
-                            : null);
-                });
-    }
+
 }

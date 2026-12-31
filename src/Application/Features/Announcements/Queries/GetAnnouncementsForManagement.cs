@@ -33,8 +33,8 @@ public static class GetAnnouncementsForManagement
                     Id = a.Id,
                     Version = a.Version,
                     CreatorId = a.CreatorId,
-                    Published = mapper.Map<AnnouncementRevisionDto>(a.PublishedRevision),
-                    Pending = mapper.Map<AnnouncementRevisionDto>(a.PendingRevision),
+                    Published = a.PublishedRevision == null ? null : mapper.Map<AnnouncementRevisionDto>(a.PublishedRevision),
+                    Pending = a.PendingRevision == null ? null : mapper.Map<AnnouncementRevisionDto>(a.PendingRevision),
                     History = a.Revisions
                         .Where(r => isInternal || r.Audience == AnnouncementAudience.AllStaff)
                         .OrderBy(r => r.SubmittedAt).ThenBy(r => r.Id)

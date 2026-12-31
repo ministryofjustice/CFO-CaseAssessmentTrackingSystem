@@ -20,39 +20,6 @@ public static class AddOrUpdateContactDetail
         public bool Primary { get; set; }
     }
 
-    private class Mapping : Profile
-    {
-        public Mapping()
-        {
-            CreateMap<Command, ParticipantContactDetail>(MemberList.None)
-                .ConstructUsing(command => ParticipantContactDetail.Create(
-                    command.ParticipantId,
-                    command.Description,
-                    command.AddressDetails != null ? command.AddressDetails.Address : null,
-                    command.AddressDetails != null ? command.AddressDetails.PostCode : null,
-                    command.AddressDetails != null ? command.AddressDetails.UPRN : null,
-                    command.MobileNumber,
-                    command.EmailAddress)
-                )
-                .ForMember(dest => dest.Id, opts => opts.MapFrom(src => src.Id))
-                .AfterMap((command, destination) =>
-                {
-                    // Clear domain events if entity exists
-                    if (command.Id.HasValue)
-                    {
-                        destination.ClearDomainEvents();
-                    }
-                });
-
-            CreateMap<ParticipantContactDetailDto, Command>()
-                .ForMember(opt => opt.AddressDetails, dest => dest.MapFrom(src => new ParticipantAddressDto
-                {
-                    Address = src.Address,
-                    PostCode = src.PostCode,
-                    UPRN = src.UPRN
-                }));
-        }
-    }
     public class Handler(IUnitOfWork unitOfWork, IMapper mapper) : ICommandHandler<Command, Result>
     {
         public async Task<Result> Handle(Command request, CancellationToken cancellationToken)

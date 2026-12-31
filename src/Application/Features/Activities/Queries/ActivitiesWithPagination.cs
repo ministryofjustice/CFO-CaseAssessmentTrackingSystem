@@ -23,7 +23,7 @@ public static class ActivitiesWithPagination
                 .Include(a => a.TookPlaceAtLocation)
                 .OrderByDescending(a => a.Status == ActivityStatus.PendingStatus.Value) // push "Pending" activities to top
                 .ThenBy($"{request.OrderBy} {request.SortDirection}")
-                .ProjectToPaginatedDataAsync<Activity, ActivitySummaryDto>(request.Specification, request.PageNumber, request.PageSize, mapper.ConfigurationProvider, cancellationToken);
+                .ProjectToPaginatedDataAsync<Activity, ActivitySummaryDto>(request.Specification, request.PageNumber, request.PageSize, mapper.Config, cancellationToken);
     }
 
     public class Validator : AbstractValidator<Query>

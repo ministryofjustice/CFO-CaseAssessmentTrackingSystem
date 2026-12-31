@@ -70,7 +70,7 @@ public static class GetLoginSecurityOverview
                 .Where(a => a.ActionType == IdentityActionType.SuspiciousActivityDetected)
                 .OrderByDescending(a => a.DateTime)
                 .Take(request.TopCount * 2)
-                .ProjectTo<IdentityAuditTrailDto>(mapper.ConfigurationProvider)
+                .ProjectToType<IdentityAuditTrailDto>(mapper.Config)
                 .ToListAsync(cancellationToken);
 
             var dto = new LoginSecurityOverviewDto

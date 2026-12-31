@@ -21,12 +21,6 @@ public static class AddTask
 
         public DateTime? Due { get; set; }
 
-        public class Mapping : Profile
-        {
-            public Mapping() =>
-                CreateMap<Command, ObjectiveTask>(MemberList.None)
-                    .ConstructUsing(dto => ObjectiveTask.Create(dto.Description!, dto.Due!.Value, false));
-        }
     }
 
     public class Handler(IUnitOfWork unitOfWork, IMapper mapper) : ICommandHandler<Command, Result>

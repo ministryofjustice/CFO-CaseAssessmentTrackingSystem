@@ -1,7 +1,7 @@
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
 using Cfo.Cats.Application.Features.Identity.DTOs;
 using Cfo.Cats.Domain.Identity;
+using Mapster;
+using MapsterMapper;
 using NUnit.Framework;
 using Shouldly;
 
@@ -9,8 +9,14 @@ namespace Cfo.Cats.Application.UnitTests.Mappings;
 
 public class ApplicationUserSummaryDtoTests
 {
-    private static readonly IMapper Mapper = new MapperConfiguration(cfg =>
-        cfg.AddMaps(typeof(ApplicationUserSummaryDto).Assembly)).CreateMapper();
+    private static readonly IMapper Mapper = CreateMapper();
+
+    private static IMapper CreateMapper()
+    {
+        var config = new TypeAdapterConfig();
+        config.Scan(typeof(ApplicationUserSummaryDto).Assembly);
+        return new Mapper(config);
+    }
 
     private static ApplicationUser CreateUser(string id = "user-1") => new()
     {
@@ -36,7 +42,7 @@ public class ApplicationUserSummaryDtoTests
     {
         var dto = new[] { CreateUser() }
             .AsQueryable()
-            .ProjectTo<ApplicationUserSummaryDto>(Mapper.ConfigurationProvider)
+            .ProjectToType<ApplicationUserSummaryDto>(Mapper.Config)
             .Single();
 
         dto.Id.ShouldBe("user-1");

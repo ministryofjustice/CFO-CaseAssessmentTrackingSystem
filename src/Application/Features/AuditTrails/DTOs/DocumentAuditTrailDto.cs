@@ -12,12 +12,4 @@ public class DocumentAuditTrailDto
     public required DocumentAuditTrailRequestType RequestType { get; set; }
     public required DateTime OccurredOn { get; set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping() =>
-            CreateMap<DocumentAuditTrail, DocumentAuditTrailDto>(MemberList.None)
-                .ForMember(dest => dest.DocumentTitle, src => src.MapFrom(opts => opts.Document!.Title))
-                .ForMember(dest => dest.DocumentDescription, src => src.MapFrom(opts => opts.Document!.Description))
-                .ForMember(dest => dest.UserName, src => src.MapFrom(opts => opts.User!.Email));
-    }
 }

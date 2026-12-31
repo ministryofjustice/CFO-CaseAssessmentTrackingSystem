@@ -34,7 +34,7 @@ public static class IdentityAuditTrailsWithPagination
                             request.Specification,
                             request.PageNumber,
                             request.PageSize,
-                            mapper.ConfigurationProvider,
+                            mapper.Config,
                             cancellationToken
                         );
 

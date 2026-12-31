@@ -32,7 +32,7 @@ public class AuditTrailsQueryHandler
                 request.Specification,
                 request.PageNumber,
                 request.PageSize,
-                mapper.ConfigurationProvider,
+                mapper.Config,
                 cancellationToken
             );
 

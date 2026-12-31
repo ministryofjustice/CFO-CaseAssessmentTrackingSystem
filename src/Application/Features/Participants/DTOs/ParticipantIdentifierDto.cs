@@ -10,8 +10,4 @@ public class ParticipantIdentifierDto
     [Description("Identifier Type")]
     public required ExternalIdentifierType Type { get; set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping() => CreateMap<ExternalIdentifier, ParticipantIdentifierDto>(MemberList.None);
-    }
 }

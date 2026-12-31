@@ -13,7 +13,7 @@ public class KeyValuesQueryHandler(
     {
         var data = await unitOfWork.DbContext.KeyValues.OrderBy($"{request.OrderBy} {request.SortDirection}")
             .ProjectToPaginatedDataAsync<KeyValue, KeyValueDto>(request.Specification, request.PageNumber,
-            request.PageSize, mapper.ConfigurationProvider, cancellationToken);
+            request.PageSize, mapper.Config, cancellationToken);
 
         return data;
     }

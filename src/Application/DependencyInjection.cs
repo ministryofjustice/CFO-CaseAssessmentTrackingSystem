@@ -25,7 +25,10 @@ public static class DependencyInjection
     {
         var applicationAssembly = Assembly.GetExecutingAssembly();
 
-        services.AddAutoMapper(config => { config.AddMaps(applicationAssembly); });
+        var mapsterConfig = new TypeAdapterConfig();
+        mapsterConfig.Scan(applicationAssembly);
+        services.AddSingleton(mapsterConfig);
+        services.AddScoped<IMapper, ServiceMapper>();
         services.AddValidatorsFromAssembly(applicationAssembly);
 
         services.AddCortexMediator(new[] { typeof(DependencyInjection) }, config =>

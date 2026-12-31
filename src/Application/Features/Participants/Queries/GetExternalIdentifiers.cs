@@ -21,7 +21,7 @@ public static class GetExternalIdentifiers
                         where p.Id == request.ParticipantId
                 select ei;
 
-            var data = query.ProjectTo<ExternalIdentifierDto>(mapper.ConfigurationProvider);
+            var data = query.ProjectToType<ExternalIdentifierDto>(mapper.Config);
                 
             return await data.ToArrayAsync(cancellationToken);
         }

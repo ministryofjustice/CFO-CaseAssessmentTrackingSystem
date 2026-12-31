@@ -29,8 +29,4 @@ public class UsageEventDto
     [Description("Occurred On")]
     public DateTime OccurredOn { get; set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping() => CreateMap<UsageEvent, UsageEventDto>(MemberList.None);
-    }
 }

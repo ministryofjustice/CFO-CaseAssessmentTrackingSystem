@@ -29,7 +29,7 @@ public static class GetOutgoingTransfers
                     .Where(q => q.IsReplaced == false)
                     .Include(q => q.Participant)
                     .Include(q => q.PreviousOwner)
-                    .ProjectTo<OutgoingTransferDto>(mapper.ConfigurationProvider) 
+                    .ProjectToType<OutgoingTransferDto>(mapper.Config) 
                     .ToListAsync(cancellationToken);           
 
             return transfers;

@@ -14,10 +14,7 @@ public static class RenameTenant
         public required string Id { get; set; }
         public required string Name { get; set; }
         
-        private class Mapping : Profile
-        {
-            public Mapping() => CreateMap<TenantDto, Command>(MemberList.None);
-        }
+
         
     }
 

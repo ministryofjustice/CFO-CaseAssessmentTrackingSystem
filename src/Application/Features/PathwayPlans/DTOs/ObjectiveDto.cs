@@ -22,9 +22,4 @@ public class ObjectiveDto
     public required bool IsMandatory { get; set; }
     public bool CanBeEdited => IsMandatory is false;
 
-    public class Mapping : Profile
-    {
-        public Mapping() => CreateMap<Objective, ObjectiveDto>()
-            .ForMember(target => target.LinkedInitiative, opt => opt.Ignore());
-    }
 }

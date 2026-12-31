@@ -87,7 +87,7 @@ public static class ActivePRIsWithPagination
 
             // Project to DTO and apply sorting
             var data = await query
-                .ProjectTo<PRIPaginationDto>(mapper.ConfigurationProvider)
+                .ProjectToType<PRIPaginationDto>(mapper.Config)
                 .AsNoTracking()
                 .OrderBy($"{request.OrderBy} {request.SortDirection}")
                 .Skip((request.PageNumber - 1) * request.PageSize)

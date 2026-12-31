@@ -11,7 +11,7 @@ public class GetAllKeyValuesQueryHandler(
         CancellationToken cancellationToken)
     {
         var data = await unitOfWork.DbContext.KeyValues.OrderBy(x => x.Name).ThenBy(x => x.Value)
-            .ProjectTo<KeyValueDto>(mapper.ConfigurationProvider)
+            .ProjectToType<KeyValueDto>(mapper.Config)
             .ToListAsync(cancellationToken);
         return data;
     }

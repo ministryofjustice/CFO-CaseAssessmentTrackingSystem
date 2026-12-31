@@ -20,7 +20,7 @@ public static class GetEscalationEntryById
         {
             var entry = await unitOfWork.DbContext.EnrolmentEscalationQueue
                 .Where(a => a.Id == request.Id && a.TenantId.StartsWith(request.CurrentUser!.TenantId!))
-                .ProjectTo<EnrolmentQueueEntryDto>(mapper.ConfigurationProvider)
+                .ProjectToType<EnrolmentQueueEntryDto>(mapper.Config)
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (entry == null)

@@ -21,7 +21,7 @@ public static class GetParticipantIdentifiers
                 .Where(p => p.Id == request.ParticipantId)
                 .SelectMany(p => p.ExternalIdentifiers);
 
-            var identifiers = await query.ProjectTo<ParticipantIdentifierDto>(mapper.ConfigurationProvider)
+            var identifiers = await query.ProjectToType<ParticipantIdentifierDto>(mapper.Config)
                 .ToArrayAsync(cancellationToken) ?? [];
 
             return Result<ParticipantIdentifierDto[]>.Success(identifiers);

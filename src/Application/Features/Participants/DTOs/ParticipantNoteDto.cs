@@ -13,12 +13,4 @@ public class ParticipantNoteDto
     [Description("Created By")] public string CreatedByEmail { get; set; } = string.Empty;
     [Description("Created Date")] public DateTime Created { get; set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping() =>
-            CreateMap<Note, ParticipantNoteDto>(MemberList.None)
-                .ForMember(x => x.CreatedBy, opts => opts.MapFrom(c => c.CreatedByUser!.DisplayName))
-                .ForMember(x => x.CreatedByEmail, opts => opts.MapFrom(c => c.CreatedByUser!.Email));
-    }
-
 }

@@ -16,10 +16,6 @@ public static class AddNote
         [Description("Message")]
         public required string Message { get; set; }
 
-        private class Mapping : Profile
-        {
-            public Mapping() => CreateMap<Command, Note>(MemberList.None);
-        }
     }
 
     public class Handler(IUnitOfWork unitOfWork, IMapper mapper) : ICommandHandler<Command, Result>

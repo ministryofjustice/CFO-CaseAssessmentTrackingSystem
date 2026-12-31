@@ -44,15 +44,4 @@ public class UnassignedCaseDto
     [Description("Incoming Transfer Id")]
     public Guid? IncomingTransferId { get; set; }
 
-    private class Mapper : Profile
-    {
-        public Mapper()
-        {
-            CreateMap<Participant, UnassignedCaseDto>()
-                .ForMember(dest => dest.ParticipantName, opt => opt.MapFrom(src => $"{src.FirstName} {src.LastName}"))
-                .ForMember(dest => dest.TenantName, opt => opt.Ignore())
-                .ForMember(dest => dest.HasIncomingTransfer, opt => opt.Ignore())
-                .ForMember(dest => dest.IncomingTransferId, opt => opt.Ignore());
-        }
-    }
 }

@@ -31,16 +31,4 @@ public class DocumentDto
 
     [Description("Owner")] public ApplicationUserSummaryDto? Owner { get; set; }
 
-    private class Mapping : Profile
-    {
-        public Mapping()
-        {
-            CreateMap<Document, DocumentDto>(MemberList.None)
-                .ForMember(x => x.TenantName, s => s.MapFrom(y => y.Tenant!.Name))
-                .ForMember(x => x.CreatedByName, s => s.MapFrom(y => y.Owner!.DisplayName));
-            CreateMap<DocumentDto, Document>(MemberList.None)
-                .ForMember(x => x.Tenant, s => s.Ignore())
-                .ForMember(x => x.Owner, s => s.Ignore());
-        }
-    }
 }

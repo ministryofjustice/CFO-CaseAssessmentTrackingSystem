@@ -23,12 +23,4 @@ public class AddEditKeyValueCommand : ICacheInvalidatorRequest<Result<int>>
     
     public CancellationTokenSource? SharedExpiryTokenSource => KeyValueCacheKey.SharedExpiryTokenSource();
 
-    private class Mapping : Profile
-    {
-        public Mapping()
-        {
-            CreateMap<KeyValueDto, AddEditKeyValueCommand>(MemberList.None);
-            CreateMap<AddEditKeyValueCommand, KeyValue>(MemberList.None);
-        }
-    }
 }

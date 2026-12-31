@@ -27,7 +27,6 @@ public static class GetParticipantByIdResult
                 .Select(p => new ParticipantDto
                 {
                     //Only need to return the Id for this query, but we can easily add more properties to the DTO and return them here if needed without impacting existing consumers of GetParticipantById
-                    //Also removes dependency on AutoMapper for this query which is a nice to have as it is the only query in this feature that doesn't return a Result<T>
                     Id = p.Id
                 })
                 .SingleOrDefaultAsync(cancellationToken);

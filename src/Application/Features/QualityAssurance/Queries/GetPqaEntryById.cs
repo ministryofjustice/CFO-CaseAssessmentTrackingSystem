@@ -21,7 +21,7 @@ public static class GetPqaEntryById
         {
             var entry = await unitOfWork.DbContext.EnrolmentPqaQueue
                 .Where(a => a.Id == request.Id && a.TenantId.StartsWith(request.CurrentUser!.TenantId!))
-                .ProjectTo<EnrolmentQueueEntryDto>(mapper.ConfigurationProvider)
+                .ProjectToType<EnrolmentQueueEntryDto>(mapper.Config)
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (entry == null)
